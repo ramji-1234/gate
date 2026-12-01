@@ -1,0 +1,123 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { requireProfile } from "@/lib/auth";
+import { normalizeZimPhone } from "@/lib/phone";
+import { generatePassCode } from "@/lib/pass-code";
+import { harareToday } from "@/lib/time";
+
+export async function createPass(formData: FormData) {
+  const { profile } = await requireProfile();
+
+  if (profile.role !== "resident") {
+    redirect("/");
+  }
+  if (!profile.house_id) {
+    redirect(
+      `/resident?error=${encodeURIComponent("Your account has no house assigned. Contact your estate manager.")}`,
+    );
+  }
+
+  const visitorName = String(formData.get("visitor_name") ?? "").trim();
+  const rawPhone = String(formData.get("visitor_phone") ?? "").trim();
+  const vehiclePlate = String(formData.get("vehicle_plate") ?? "").trim();
+  const passType = String(formData.get("pass_type") ?? "");
+  const arrivalStart = String(formData.get("arrival_time_start") ?? "");
+  const arrivalEnd = String(formData.get("arrival_time_end") ?? "");
+
+  const errors: string[] = [];
+
+  if (!visitorName) errors.push("Enter the visitor's name.");
+
+  const visitorPhone = normalizeZimPhone(rawPhone);
+  if (!visitorPhone) {
+    errors.push("Enter a valid Zimbabwe number, like 077 123 4567 or +263 77 123 4567.");
+  }
+
+  if (passType !== "one_visit" && passType !== "recurring") {
+    errors.push("Choose one visit or recurring.");
+  }
+
+  if (!arrivalStart || !arrivalEnd) {
+    errors.push("Enter an arrival window.");
+  } else if (arrivalStart >= arrivalEnd) {
+    errors.push("The arrival window must end after it starts.");
+  }
+
+  const today = harareToday();
+  let validFrom = "";
+  let validUntil = "";
+  let recurringDays: number[] | null = null;
+
+  if (passType === "one_visit") {
+    validFrom = String(formData.get("visit_date") ?? "");
+    validUntil = validFrom;
+    if (!validFrom) {
+      errors.push("Choose the visit date.");
+    } else if (validFrom < today) {
+      errors.push("The visit date cannot be in the past.");
+    }
+  } else if (passType === "recurring") {
+    validFrom = String(formData.get("valid_from") ?? "");
+    validUntil = String(formData.get("valid_until") ?? "");
+    if (!validFrom || !validUntil) {
+      errors.push("Choose a start and end date.");
+    } else if (validFrom < today) {
+      errors.push("The start date cannot be in the past.");
+    } else if (validFrom > validUntil) {
+      errors.push("The end date must be after the start date.");
+    }
+
+    recurringDays = formData
+      .getAll("recurring_days")
+      .map((d) => Number(d))
+      .filter((d) => d >= 1 && d <= 7);
+    if (recurringDays.length === 0) {
+      errors.push("Choose at least one day of the week.");
+    }
+  }
+
+  if (errors.length > 0) {
+    redirect(`/resident/new?error=${encodeURIComponent(errors.join(" "))}`);
+  }
+
+  const supabase = await createClient();
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = generatePassCode();
+    const { data, error } = await supabase
+      .from("visitor_passes")
+      .insert({
+        estate_id: profile.estate_id,
+        house_id: profile.house_id,
+        resident_id: profile.id,
+        code,
+        visitor_name: visitorName,
+        visitor_phone: visitorPhone,
+        vehicle_plate: vehiclePlate || null,
+        pass_type: passType,
+        valid_from: validFrom,
+        valid_until: validUntil,
+        arrival_time_start: arrivalStart,
+        arrival_time_end: arrivalEnd,
+        recurring_days: recurringDays,
+      })
+      .select("id")
+      .single();
+
+    if (!error && data) {
+      redirect(`/resident/passes/${data.id}`);
+    }
+
+    // 23505 = Postgres unique_violation: another active pass in this
+    // estate already has this code, try again with a different one.
+    if (error && error.code !== "23505") {
+      redirect(
+        `/resident/new?error=${encodeURIComponent("Something went wrong creating the pass. Please try again.")}`,
+      );
+    }
+  }
+
+  redirect(`/resident/new?error=${encodeURIComponent("Could not create a unique code, please try again.")}`);
+}

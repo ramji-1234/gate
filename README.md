@@ -5,9 +5,10 @@ a visitor pass and send the visitor a 6-digit code on WhatsApp. At the gate, a
 guard types the code (or scans a QR code) and the app says if it is valid. The
 estate manager sees a log of every visit.
 
-This is version 1, being built in small milestones. **Milestone 1** is done:
-project setup, the database tables, login, and the three roles (resident,
-guard, manager), with seed data for one demo estate.
+This is version 1, being built in small milestones. **Milestones 1 and 2**
+are done: project setup, the database tables, login, the three roles, and
+the resident flow for creating a visitor pass (code, QR code, WhatsApp
+message).
 
 ## Jargon, explained once
 
@@ -114,10 +115,34 @@ tests/               Automated tests
 This app deploys to Vercel from the `vtrxapp/guardu` GitHub repo. Vercel is
 configured with the same two environment variables as `.env.local` above.
 
+## Resident flow (milestone 2)
+
+A resident signs in, taps **New visitor pass**, fills in the visitor's name,
+WhatsApp number, optional vehicle plate, whether it's a one-visit or
+recurring pass, the date(s), and the arrival window. GuardU then:
+
+1. Generates a random 6-digit code, checked against the estate's other
+   active passes so it can never clash.
+2. Shows the code as large text and as a QR code (the guard flow in
+   milestone 3 will accept either).
+3. Builds a plain-English WhatsApp message with the code and visit details,
+   and opens it in the resident's own WhatsApp via a `wa.me` link, with the
+   message already typed in. The resident reviews it and taps send
+   themselves; nothing is sent automatically.
+
+Back on the resident's home screen, every pass shows a status: **Upcoming**,
+**Active**, **Expired**, **Used**, or **Cancelled**. Expired is worked out
+live from today's date in Harare, not stored, so nothing needs a background
+job to flip passes over at midnight. A resident can cancel any pass that
+hasn't happened yet.
+
+All of this is validated on the server (`src/app/resident/new/actions.ts`),
+not only in the browser: phone numbers must be a real Zimbabwe mobile
+number, dates can't be in the past, a recurring pass must have at least one
+day picked, and so on.
+
 ## What's next
 
-- **Milestone 2**: residents create a visitor pass, get a code and QR code,
-  and send it on WhatsApp.
 - **Milestone 3**: guards check a code at the gate, approve or deny entry.
 - **Milestone 4**: the manager's dashboard (log, residents, guards, blocked
   list, CSV export).
