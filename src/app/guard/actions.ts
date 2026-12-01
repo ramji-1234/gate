@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { evaluatePassValidity, isVisitorBlocked, type GateReason } from "@/lib/gate-check";
-import { harareIsoDow, harareNowTime, harareToday } from "@/lib/time";
+import { harareIsoDow, harareNowTime, harareToday, type PassWindow } from "@/lib/time";
 
 type PassDetails = {
   id: string;
@@ -21,7 +21,7 @@ type PassDetails = {
 
 export type CheckCodeResult =
   | { status: "rate_limited" }
-  | { status: "denied"; reason: GateReason }
+  | { status: "denied"; reason: GateReason; window?: PassWindow }
   | { status: "valid"; pass: PassDetails };
 
 async function requireGuard() {
@@ -88,7 +88,20 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
       result: "denied",
       reason: result.reason,
     });
-    return { status: "denied", reason: result.reason };
+
+    const showWindow = pass && (result.reason === "not_yet_valid" || result.reason === "expired");
+    const window: PassWindow | undefined = showWindow
+      ? {
+          pass_type: pass.pass_type as "one_visit" | "recurring",
+          valid_from: pass.valid_from,
+          valid_until: pass.valid_until,
+          arrival_time_start: pass.arrival_time_start,
+          arrival_time_end: pass.arrival_time_end,
+          recurring_days: pass.recurring_days,
+        }
+      : undefined;
+
+    return { status: "denied", reason: result.reason, window };
   }
 
   const house = Array.isArray(pass!.house) ? pass!.house[0] : pass!.house;

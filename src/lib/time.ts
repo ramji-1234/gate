@@ -53,3 +53,31 @@ export function harareNowTime(): string {
     hourCycle: "h23",
   }).format(new Date());
 }
+
+export type PassWindow = {
+  pass_type: "one_visit" | "recurring";
+  valid_from: string;
+  valid_until: string;
+  arrival_time_start: string;
+  arrival_time_end: string;
+  recurring_days: number[] | null;
+};
+
+// A plain-English phrase describing when a pass works, e.g.
+// "on 2 December 2026, between 08:00 and 18:00" or
+// "every Saturday, between 08:00 and 12:00, from 1 December 2026 to 31 December 2026".
+export function describeValidWindow(pass: PassWindow): string {
+  const start = pass.arrival_time_start.slice(0, 5);
+  const end = pass.arrival_time_end.slice(0, 5);
+
+  if (pass.pass_type === "one_visit") {
+    return `on ${formatHarareDate(pass.valid_from)}, between ${start} and ${end}`;
+  }
+
+  const days = (pass.recurring_days ?? [])
+    .slice()
+    .sort((a, b) => a - b)
+    .map((d) => WEEKDAY_NAMES[d])
+    .join(", ");
+  return `every ${days}, between ${start} and ${end}, from ${formatHarareDate(pass.valid_from)} to ${formatHarareDate(pass.valid_until)}`;
+}

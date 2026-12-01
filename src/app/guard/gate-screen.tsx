@@ -10,7 +10,7 @@ import {
   type HouseOption,
 } from "./actions";
 import { REASON_LABELS } from "@/lib/gate-check";
-import { formatHarareDate } from "@/lib/time";
+import { describeValidWindow, formatHarareDate } from "@/lib/time";
 import { QrScanner } from "./qr-scanner";
 
 type Mode = "keypad" | "scanning" | "checking" | "result" | "no_code";
@@ -202,12 +202,14 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       result.status === "rate_limited"
         ? "Too many wrong tries. Please wait a minute before trying again."
         : REASON_LABELS[result.reason];
+    const windowText = result.status === "denied" && result.window ? describeValidWindow(result.window) : null;
 
     return (
       <div className="flex flex-1 flex-col gap-5">
         <div className="rounded-2xl bg-danger p-6 text-center text-white">
           <p className="text-2xl font-bold">Access denied</p>
           <p className="mt-2 text-lg">{reasonText}</p>
+          {windowText ? <p className="mt-2 text-base text-white/90">Valid {windowText}.</p> : null}
         </div>
         <button
           type="button"
