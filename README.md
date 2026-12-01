@@ -137,8 +137,11 @@ job to flip passes over at midnight. A resident can cancel any pass that
 hasn't happened yet.
 
 All of this is validated on the server (`src/app/resident/new/actions.ts`),
-not only in the browser: phone numbers must be a real Zimbabwe mobile
-number, dates can't be in the past, a recurring pass must have at least one
+not only in the browser: the visitor's WhatsApp number must be a real
+number, either a Zimbabwe mobile number (`077...` or `+263...`) or any
+other country's international number (a visitor might use a foreign
+WhatsApp number), dates can't be in the past, a recurring pass must have
+at least one
 day picked, and so on.
 
 ## What's next

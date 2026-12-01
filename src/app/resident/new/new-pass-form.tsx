@@ -34,7 +34,7 @@ export function NewPassForm() {
           type="tel"
           inputMode="tel"
           className={inputClass}
-          placeholder="077 123 4567"
+          placeholder="077 123 4567 or +27 82 123 4567"
         />
       </label>
 

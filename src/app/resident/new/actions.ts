@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
-import { normalizeZimPhone } from "@/lib/phone";
+import { normalizePhone } from "@/lib/phone";
 import { generatePassCode } from "@/lib/pass-code";
 import { harareToday } from "@/lib/time";
 
@@ -30,9 +30,11 @@ export async function createPass(formData: FormData) {
 
   if (!visitorName) errors.push("Enter the visitor's name.");
 
-  const visitorPhone = normalizeZimPhone(rawPhone);
+  const visitorPhone = normalizePhone(rawPhone);
   if (!visitorPhone) {
-    errors.push("Enter a valid Zimbabwe number, like 077 123 4567 or +263 77 123 4567.");
+    errors.push(
+      "Enter a valid WhatsApp number, like 077 123 4567 for a Zimbabwe number, or an international number starting with +, like +27 82 123 4567.",
+    );
   }
 
   if (passType !== "one_visit" && passType !== "recurring") {
