@@ -1,0 +1,10 @@
+{
+  "name": "GuardU",
+  "short_name": "GuardU",
+  "description": "Estate visitor access system",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f7fb",
+  "theme_color": "#061a2e",
+  "icons": []
+}

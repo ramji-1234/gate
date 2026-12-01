@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --color-navy: #061a2e;
+  --color-accent: #00a3ff;
+  --color-success: #0e7a4f;
+  --color-danger: #c62828;
+  --color-bg: #f2f7fb;
+}
+
+@theme inline {
+  --color-navy: var(--color-navy);
+  --color-accent: var(--color-accent);
+  --color-success: var(--color-success);
+  --color-danger: var(--color-danger);
+  --color-bg: var(--color-bg);
+  --font-sans: var(--font-inter);
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-navy);
+}
