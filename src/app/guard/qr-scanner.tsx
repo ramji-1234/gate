@@ -1,0 +1,70 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const ELEMENT_ID = "guardu-qr-scanner";
+
+export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void; onClose: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const scannerRef = useRef<import("html5-qrcode").Html5Qrcode | null>(null);
+  const stoppedRef = useRef(false);
+
+  useEffect(() => {
+    stoppedRef.current = false;
+    let cancelled = false;
+
+    async function start() {
+      try {
+        const { Html5Qrcode } = await import("html5-qrcode");
+        if (cancelled) return;
+
+        const scanner = new Html5Qrcode(ELEMENT_ID);
+        scannerRef.current = scanner;
+
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            if (stoppedRef.current) return;
+            stoppedRef.current = true;
+            scanner
+              .stop()
+              .catch(() => {})
+              .finally(() => onScan(decodedText.trim()));
+          },
+          () => {
+            // ignored: fires continuously while no QR code is in view
+          },
+        );
+      } catch {
+        if (!cancelled) {
+          setError("Could not open the camera. Check camera permission, or use the keypad instead.");
+        }
+      }
+    }
+
+    start();
+
+    return () => {
+      cancelled = true;
+      stoppedRef.current = true;
+      scannerRef.current
+        ?.stop()
+        .catch(() => {});
+    };
+  }, [onScan]);
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div id={ELEMENT_ID} className="w-full max-w-xs overflow-hidden rounded-2xl bg-black" />
+      {error ? <p className="text-center text-sm font-medium text-danger">{error}</p> : null}
+      <button
+        type="button"
+        onClick={onClose}
+        className="h-12 rounded-xl border border-navy/20 px-6 text-base font-semibold text-navy"
+      >
+        Cancel
+      </button>
+    </div>
+  );
+}

@@ -5,10 +5,10 @@ a visitor pass and send the visitor a 6-digit code on WhatsApp. At the gate, a
 guard types the code (or scans a QR code) and the app says if it is valid. The
 estate manager sees a log of every visit.
 
-This is version 1, being built in small milestones. **Milestones 1 and 2**
-are done: project setup, the database tables, login, the three roles, and
-the resident flow for creating a visitor pass (code, QR code, WhatsApp
-message).
+This is version 1, being built in small milestones. **Milestones 1 to 3**
+are done: project setup, the database tables, login, the three roles, the
+resident flow for creating a visitor pass (code, QR code, WhatsApp
+message), and the guard flow for checking a code at the gate.
 
 ## Jargon, explained once
 
@@ -144,9 +144,36 @@ WhatsApp number), dates can't be in the past, a recurring pass must have
 at least one
 day picked, and so on.
 
+## Guard flow (milestone 3)
+
+A guard signs in to a gate screen with a large number keypad (type a code
+or tap **Scan QR** to use the camera instead). Checking a code is two
+steps:
+
+1. The code is checked straight away. A wrong code shows a clear reason
+   (not found, expired, not yet valid, already used, cancelled, or
+   blocked) and is logged as denied immediately, which also counts
+   towards a 10-wrong-tries-per-minute limit per guard, so someone cannot
+   sit at the gate guessing codes. A correct code shows a green "Access
+   approved" screen with the visitor's name, house, plate and valid time,
+   but nothing is logged yet.
+2. The guard still has to decide: **Let in and log entry** writes the
+   actual log entry and, for a one-visit pass, marks it used so it can
+   never be used again. **Deny entry** logs a denial instead, even though
+   the code itself was valid (the guard might recognise a problem the
+   code can't).
+
+If a visitor has no code, **No code? Call resident** looks up the house
+and shows the resident's phone number as a tap-to-call link.
+
+All of the pass rules (valid, expired, not yet valid, used, cancelled,
+recurring on the wrong day, blocked, rate limited) live in
+`src/lib/gate-check.ts`, kept deliberately separate from any database
+code so each rule has its own unit test in `tests/gate-check.test.ts` and
+`tests/blocked.test.ts`.
+
 ## What's next
 
-- **Milestone 3**: guards check a code at the gate, approve or deny entry.
 - **Milestone 4**: the manager's dashboard (log, residents, guards, blocked
   list, CSV export).
 - **Milestone 5**: install as a phone app, offline message, polish, deploy.

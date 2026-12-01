@@ -1,0 +1,195 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { requireProfile } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { evaluatePassValidity, isVisitorBlocked, type GateReason } from "@/lib/gate-check";
+import { harareIsoDow, harareNowTime, harareToday } from "@/lib/time";
+
+type PassDetails = {
+  id: string;
+  visitor_name: string;
+  visitor_phone: string;
+  vehicle_plate: string | null;
+  house_label: string;
+  pass_type: "one_visit" | "recurring";
+  valid_from: string;
+  valid_until: string;
+  arrival_time_start: string;
+  arrival_time_end: string;
+};
+
+export type CheckCodeResult =
+  | { status: "rate_limited" }
+  | { status: "denied"; reason: GateReason }
+  | { status: "valid"; pass: PassDetails };
+
+async function requireGuard() {
+  const { profile } = await requireProfile();
+  if (profile.role !== "guard") {
+    redirect(`/${profile.role}`);
+  }
+  return profile;
+}
+
+export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
+  const profile = await requireGuard();
+  const code = rawCode.trim();
+
+  if (!/^\d{6}$/.test(code)) {
+    return { status: "denied", reason: "not_found" };
+  }
+
+  const supabase = await createClient();
+
+  const oneMinuteAgo = new Date(Date.now() - 60_000).toISOString();
+  const { count: recentAttempts } = await supabase
+    .from("code_check_attempts")
+    .select("id", { count: "exact", head: true })
+    .eq("guard_id", profile.id)
+    .gte("created_at", oneMinuteAgo);
+
+  if ((recentAttempts ?? 0) >= 10) {
+    return { status: "rate_limited" };
+  }
+
+  const { data: pass } = await supabase
+    .from("visitor_passes")
+    .select(
+      "id, visitor_name, visitor_phone, vehicle_plate, pass_type, status, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, house:houses(label)",
+    )
+    .eq("estate_id", profile.estate_id)
+    .eq("code", code)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  let isBlocked = false;
+  if (pass) {
+    const { data: blockedRows } = await supabase
+      .from("blocked_list")
+      .select("visitor_name, vehicle_plate")
+      .eq("estate_id", profile.estate_id);
+    isBlocked = isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);
+  }
+
+  const result = evaluatePassValidity(
+    pass,
+    isBlocked,
+    { today: harareToday(), time: harareNowTime(), isoDow: harareIsoDow() },
+  );
+
+  if (!result.ok) {
+    await supabase.from("code_check_attempts").insert({ estate_id: profile.estate_id, guard_id: profile.id });
+    await supabase.from("entry_log").insert({
+      estate_id: profile.estate_id,
+      pass_id: pass?.id ?? null,
+      guard_id: profile.id,
+      result: "denied",
+      reason: result.reason,
+    });
+    return { status: "denied", reason: result.reason };
+  }
+
+  const house = Array.isArray(pass!.house) ? pass!.house[0] : pass!.house;
+
+  return {
+    status: "valid",
+    pass: {
+      id: pass!.id,
+      visitor_name: pass!.visitor_name,
+      visitor_phone: pass!.visitor_phone,
+      vehicle_plate: pass!.vehicle_plate,
+      house_label: house?.label ?? "",
+      pass_type: pass!.pass_type as "one_visit" | "recurring",
+      valid_from: pass!.valid_from,
+      valid_until: pass!.valid_until,
+      arrival_time_start: pass!.arrival_time_start,
+      arrival_time_end: pass!.arrival_time_end,
+    },
+  };
+}
+
+export type ConfirmEntryResult = { ok: true } | { ok: false; message: string };
+
+export async function confirmEntry(passId: string, decision: "allow" | "deny"): Promise<ConfirmEntryResult> {
+  const profile = await requireGuard();
+  const supabase = await createClient();
+
+  const { data: pass } = await supabase
+    .from("visitor_passes")
+    .select("id, estate_id, pass_type, status")
+    .eq("id", passId)
+    .single();
+
+  if (!pass) {
+    return { ok: false, message: "This pass could not be found." };
+  }
+
+  if (decision === "deny") {
+    await supabase.from("entry_log").insert({
+      estate_id: pass.estate_id,
+      pass_id: pass.id,
+      guard_id: profile.id,
+      result: "denied",
+      reason: "Denied by guard",
+    });
+    return { ok: true };
+  }
+
+  if (pass.pass_type === "one_visit") {
+    const { data: claimed } = await supabase
+      .from("visitor_passes")
+      .update({ status: "used" })
+      .eq("id", pass.id)
+      .eq("status", "active")
+      .select("id");
+
+    if (!claimed || claimed.length === 0) {
+      return {
+        ok: false,
+        message: "This pass changed since you checked it (already used or cancelled). Please check the code again.",
+      };
+    }
+  } else if (pass.status !== "active") {
+    return {
+      ok: false,
+      message: "This pass is no longer active. Please check the code again.",
+    };
+  }
+
+  await supabase.from("entry_log").insert({
+    estate_id: pass.estate_id,
+    pass_id: pass.id,
+    guard_id: profile.id,
+    result: "allowed",
+  });
+
+  return { ok: true };
+}
+
+export type HouseOption = { id: string; label: string };
+
+export async function listHouses(): Promise<HouseOption[]> {
+  const profile = await requireGuard();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("houses")
+    .select("id, label")
+    .eq("estate_id", profile.estate_id)
+    .order("label");
+  return data ?? [];
+}
+
+export type HouseContact = { full_name: string; phone: string | null };
+
+export async function getHouseContacts(houseId: string): Promise<HouseContact[]> {
+  await requireGuard();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("full_name, phone")
+    .eq("house_id", houseId)
+    .eq("role", "resident");
+  return data ?? [];
+}

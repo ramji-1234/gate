@@ -1,0 +1,283 @@
+"use client";
+
+import { useState } from "react";
+import {
+  checkCode,
+  confirmEntry,
+  getHouseContacts,
+  type CheckCodeResult,
+  type HouseContact,
+  type HouseOption,
+} from "./actions";
+import { REASON_LABELS } from "@/lib/gate-check";
+import { formatHarareDate } from "@/lib/time";
+import { QrScanner } from "./qr-scanner";
+
+type Mode = "keypad" | "scanning" | "checking" | "result" | "no_code";
+
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
+
+export function GateScreen({ houses }: { houses: HouseOption[] }) {
+  const [mode, setMode] = useState<Mode>("keypad");
+  const [code, setCode] = useState("");
+  const [result, setResult] = useState<CheckCodeResult | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  const [selectedHouseId, setSelectedHouseId] = useState("");
+  const [contacts, setContacts] = useState<HouseContact[] | null>(null);
+
+  async function submitCode(value: string) {
+    setMode("checking");
+    const res = await checkCode(value);
+    setResult(res);
+    setMode("result");
+  }
+
+  function pressDigit(digit: string) {
+    const next = (code + digit).slice(0, 6);
+    setCode(next);
+    if (next.length === 6) {
+      submitCode(next);
+    }
+  }
+
+  function backspace() {
+    setCode((c) => c.slice(0, -1));
+  }
+
+  function resetToKeypad() {
+    setCode("");
+    setResult(null);
+    setConfirmError(null);
+    setMode("keypad");
+  }
+
+  function handleScan(text: string) {
+    const digitsOnly = text.replace(/\D/g, "");
+    if (digitsOnly.length === 6) {
+      setCode(digitsOnly);
+      submitCode(digitsOnly);
+    } else {
+      setMode("keypad");
+      setConfirmError("That QR code did not contain a 6-digit code.");
+    }
+  }
+
+  async function handleDecision(decision: "allow" | "deny") {
+    if (result?.status !== "valid") return;
+    setConfirming(true);
+    const res = await confirmEntry(result.pass.id, decision);
+    setConfirming(false);
+    if (!res.ok) {
+      setConfirmError(res.message);
+      return;
+    }
+    resetToKeypad();
+  }
+
+  async function selectHouse(houseId: string) {
+    setSelectedHouseId(houseId);
+    setContacts(null);
+    if (houseId) {
+      setContacts(await getHouseContacts(houseId));
+    }
+  }
+
+  if (mode === "scanning") {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center">
+        <QrScanner onScan={handleScan} onClose={() => setMode("keypad")} />
+      </div>
+    );
+  }
+
+  if (mode === "no_code") {
+    return (
+      <div className="flex flex-1 flex-col gap-4">
+        <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
+        <select
+          value={selectedHouseId}
+          onChange={(e) => selectHouse(e.target.value)}
+          className="h-14 rounded-xl border border-navy/15 bg-white px-4 text-lg text-navy"
+        >
+          <option value="">Choose a house</option>
+          {houses.map((house) => (
+            <option key={house.id} value={house.id}>
+              {house.label}
+            </option>
+          ))}
+        </select>
+
+        {contacts ? (
+          contacts.length === 0 ? (
+            <p className="text-sm text-navy/60">No residents found for this house.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {contacts.map((c, i) => (
+                <li key={i} className="rounded-xl bg-white p-4 shadow-sm">
+                  <p className="text-base font-semibold text-navy">{c.full_name}</p>
+                  {c.phone ? (
+                    <a href={`tel:${c.phone}`} className="text-lg font-bold text-accent">
+                      Call {c.phone}
+                    </a>
+                  ) : (
+                    <p className="text-sm text-navy/50">No phone number on file.</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedHouseId("");
+            setContacts(null);
+            setMode("keypad");
+          }}
+          className="mt-auto h-14 rounded-xl border border-navy/20 text-lg font-semibold text-navy"
+        >
+          Back to code entry
+        </button>
+      </div>
+    );
+  }
+
+  if (mode === "result" && result) {
+    if (result.status === "valid") {
+      const pass = result.pass;
+      return (
+        <div className="flex flex-1 flex-col gap-5">
+          <div className="rounded-2xl bg-success p-6 text-white">
+            <p className="text-2xl font-bold">Access approved</p>
+            <div className="mt-4 flex flex-col gap-1 text-base">
+              <p>
+                <span className="font-semibold">Visitor:</span> {pass.visitor_name}
+              </p>
+              <p>
+                <span className="font-semibold">House:</span> {pass.house_label}
+              </p>
+              {pass.vehicle_plate ? (
+                <p>
+                  <span className="font-semibold">Plate:</span> {pass.vehicle_plate}
+                </p>
+              ) : null}
+              <p>
+                <span className="font-semibold">Valid:</span>{" "}
+                {pass.pass_type === "one_visit"
+                  ? formatHarareDate(pass.valid_from)
+                  : `${formatHarareDate(pass.valid_from)} to ${formatHarareDate(pass.valid_until)}`}
+                , {pass.arrival_time_start.slice(0, 5)} to {pass.arrival_time_end.slice(0, 5)}
+              </p>
+            </div>
+          </div>
+
+          {confirmError ? (
+            <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{confirmError}</p>
+          ) : null}
+
+          <button
+            type="button"
+            disabled={confirming}
+            onClick={() => handleDecision("allow")}
+            className="h-16 rounded-xl bg-success text-xl font-bold text-white disabled:opacity-60"
+          >
+            Let in and log entry
+          </button>
+          <button
+            type="button"
+            disabled={confirming}
+            onClick={() => handleDecision("deny")}
+            className="h-14 rounded-xl border-2 border-danger text-lg font-semibold text-danger disabled:opacity-60"
+          >
+            Deny entry
+          </button>
+        </div>
+      );
+    }
+
+    const reasonText =
+      result.status === "rate_limited"
+        ? "Too many wrong tries. Please wait a minute before trying again."
+        : REASON_LABELS[result.reason];
+
+    return (
+      <div className="flex flex-1 flex-col gap-5">
+        <div className="rounded-2xl bg-danger p-6 text-center text-white">
+          <p className="text-2xl font-bold">Access denied</p>
+          <p className="mt-2 text-lg">{reasonText}</p>
+        </div>
+        <button
+          type="button"
+          onClick={resetToKeypad}
+          className="h-14 rounded-xl bg-accent text-lg font-semibold text-white"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col items-center gap-6">
+      <div className="flex gap-2">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="flex h-16 w-11 items-center justify-center rounded-xl border-2 border-navy/20 bg-white font-mono text-3xl font-bold text-navy"
+          >
+            {code[i] ?? ""}
+          </div>
+        ))}
+      </div>
+
+      {confirmError ? <p className="text-center text-sm font-medium text-danger">{confirmError}</p> : null}
+      {mode === "checking" ? <p className="text-sm font-medium text-navy/60">Checking...</p> : null}
+
+      <div className="grid w-full max-w-xs grid-cols-3 gap-3">
+        {KEYS.map((key, i) =>
+          key === "" ? (
+            <div key={i} />
+          ) : key === "back" ? (
+            <button
+              key={i}
+              type="button"
+              onClick={backspace}
+              className="h-16 rounded-xl bg-white text-xl font-semibold text-navy shadow-sm active:bg-navy/5"
+            >
+              &larr;
+            </button>
+          ) : (
+            <button
+              key={i}
+              type="button"
+              onClick={() => pressDigit(key)}
+              className="h-16 rounded-xl bg-white text-2xl font-bold text-navy shadow-sm active:bg-navy/5"
+            >
+              {key}
+            </button>
+          ),
+        )}
+      </div>
+
+      <div className="flex w-full max-w-xs flex-col gap-3">
+        <button
+          type="button"
+          onClick={() => setMode("scanning")}
+          className="h-14 rounded-xl bg-navy text-lg font-semibold text-white"
+        >
+          Scan QR
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("no_code")}
+          className="h-14 rounded-xl border border-navy/20 text-lg font-semibold text-navy"
+        >
+          No code? Call resident
+        </button>
+      </div>
+    </div>
+  );
+}
