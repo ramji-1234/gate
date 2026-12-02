@@ -29,7 +29,10 @@ export async function updateSession(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   const isAuthRoute = request.nextUrl.pathname.startsWith("/login");
-  const isPublicRoute = isAuthRoute || request.nextUrl.pathname === "/offline";
+  // /auth/confirm completes a password reset link before a session exists
+  // yet, so it has to stay reachable while signed out.
+  const isPublicRoute =
+    isAuthRoute || request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname === "/offline";
 
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone();

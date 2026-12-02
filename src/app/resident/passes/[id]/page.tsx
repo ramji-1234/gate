@@ -5,6 +5,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PassCodeChip } from "@/components/pass-code-chip";
 import { LinkButton } from "@/components/link-button";
+import { ShareQrButton } from "@/components/share-qr-button";
 import { formatHarareDate, formatTime12h, WEEKDAY_NAMES } from "@/lib/time";
 import { buildPassMessage, buildWhatsAppLink } from "@/lib/whatsapp";
 
@@ -125,6 +126,13 @@ export default async function PassCreatedPage({ params }: { params: Promise<{ id
           <MessageCircle className="h-5 w-5" aria-hidden="true" />
           Send on WhatsApp
         </a>
+
+        <p className="max-w-sm text-center text-xs text-navy/50">
+          The WhatsApp message above only contains the code as text. To let the
+          guard scan a QR code instead, share the QR image itself below.
+        </p>
+
+        <ShareQrButton qrDataUrl={qrDataUrl} visitorName={pass.visitor_name} code={pass.code} />
 
         <LinkButton href="/resident" variant="outline" size="lg" className="max-w-sm">
           Done

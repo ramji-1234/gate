@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, CheckCircle2, Delete, Phone, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, Delete, Phone, ScrollText, XCircle } from "lucide-react";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import {
   checkCode,
@@ -15,6 +15,7 @@ import { REASON_LABELS } from "@/lib/gate-check";
 import { describeValidWindow, formatHarareDate, formatTime12h } from "@/lib/time";
 import { QrScanner } from "./qr-scanner";
 import { Button } from "@/components/button";
+import { LinkButton } from "@/components/link-button";
 import { useToast } from "@/components/toast-provider";
 
 type Mode = "keypad" | "scanning" | "checking" | "result" | "no_code";
@@ -106,6 +107,9 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     return (
       <div className="flex flex-1 flex-col gap-4">
         <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
+        <p className="text-sm text-navy/60">
+          Call them below and ask for the visitor&apos;s 6-digit code. Then come back here and type it in.
+        </p>
         {houses.length === 0 ? (
           <p className="text-sm text-navy/60">No houses have been set up for this estate yet.</p>
         ) : (
@@ -146,7 +150,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         ) : null}
 
         <Button
-          variant="outline"
+          variant="primary"
           size="lg"
           className="mt-auto"
           onClick={() => {
@@ -155,7 +159,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             setMode("keypad");
           }}
         >
-          Back to code entry
+          Got the code, enter it now
         </Button>
       </div>
     );
@@ -314,6 +318,14 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         >
           No code? Call resident
         </Button>
+        <LinkButton
+          href="/guard/shift-log"
+          variant="ghost"
+          size="md"
+          icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
+        >
+          My shift log
+        </LinkButton>
       </div>
     </div>
   );

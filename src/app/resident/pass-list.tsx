@@ -1,0 +1,225 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { CalendarClock, Car, CheckCircle2, Clock, History, Search, XCircle } from "lucide-react";
+import { PassCodeChip } from "@/components/pass-code-chip";
+import { SubmitTextButton } from "@/components/submit-text-button";
+import { STATUS_LABELS, type DisplayStatus } from "@/lib/pass-status";
+import { formatHarareDateShort, formatHarareDateTime, formatTime12h } from "@/lib/time";
+import { cancelPass } from "./actions";
+
+const BADGE_CLASSES: Record<DisplayStatus, string> = {
+  active: "bg-success text-white",
+  upcoming: "bg-accent text-white",
+  used: "bg-navy/10 text-navy/70",
+  expired: "bg-navy/10 text-navy/50",
+  cancelled: "bg-danger/10 text-danger",
+};
+
+const STATUS_ICONS: Record<DisplayStatus, typeof CheckCircle2> = {
+  active: CheckCircle2,
+  upcoming: Clock,
+  used: History,
+  expired: CalendarClock,
+  cancelled: XCircle,
+};
+
+export type PassRow = {
+  id: string;
+  code: string;
+  visitor_name: string;
+  vehicle_plate: string | null;
+  pass_type: "one_visit" | "recurring";
+  status: string;
+  valid_from: string;
+  valid_until: string;
+  arrival_time_start: string;
+  arrival_time_end: string;
+  display: DisplayStatus;
+};
+
+function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }) {
+  const StatusIcon = STATUS_ICONS[pass.display];
+
+  return (
+    <li className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-lg font-semibold text-navy">{pass.visitor_name}</p>
+          <p className="flex items-center gap-1.5 text-sm text-navy/60">
+            <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {pass.pass_type === "one_visit" ? formatHarareDateShort(pass.valid_from) : "Recurring"}
+            {" · "}
+            {formatTime12h(pass.arrival_time_start)}&ndash;{formatTime12h(pass.arrival_time_end)}
+          </p>
+          {pass.vehicle_plate ? (
+            <p className="flex items-center gap-1.5 text-sm text-navy/60">
+              <Car className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {pass.vehicle_plate}
+            </p>
+          ) : null}
+        </div>
+        <span
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${BADGE_CLASSES[pass.display]}`}
+        >
+          <StatusIcon className="h-3 w-3" aria-hidden="true" />
+          {STATUS_LABELS[pass.display]}
+        </span>
+      </div>
+
+      <PassCodeChip code={pass.code} />
+
+      {lastArrival ? (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-success">
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Arrived {formatHarareDateTime(lastArrival)}
+        </p>
+      ) : null}
+
+      {pass.display === "active" || pass.display === "upcoming" ? (
+        <form action={cancelPass.bind(null, pass.id)}>
+          <SubmitTextButton className="text-sm font-semibold text-danger active:opacity-70">
+            Cancel this pass
+          </SubmitTextButton>
+        </form>
+      ) : null}
+    </li>
+  );
+}
+
+const TABS: { value: "all" | DisplayStatus; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "used", label: "Used" },
+  { value: "expired", label: "Expired" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+export function ResidentPassList({
+  rows,
+  lastArrivalByPass,
+}: {
+  rows: PassRow[];
+  lastArrivalByPass: Record<string, string>;
+}) {
+  const [tab, setTab] = useState<"all" | DisplayStatus>("all");
+  const [query, setQuery] = useState("");
+
+  const trimmedQuery = query.trim().toLowerCase();
+
+  const filtered = useMemo(() => {
+    return rows.filter((r) => {
+      if (tab !== "all" && r.display !== tab) return false;
+      if (!trimmedQuery) return true;
+      return (
+        r.visitor_name.toLowerCase().includes(trimmedQuery) ||
+        (r.vehicle_plate ?? "").toLowerCase().includes(trimmedQuery) ||
+        r.code.includes(trimmedQuery)
+      );
+    });
+  }, [rows, tab, trimmedQuery]);
+
+  // With no search and the "All" tab selected, group passes the way
+  // residents think about them (what's happening now vs. later vs. done),
+  // instead of one flat list. Any other tab or an active search already
+  // narrows things down enough that grouping would just add noise.
+  const showGrouped = tab === "all" && trimmedQuery === "";
+
+  const activeNow = showGrouped
+    ? rows.filter((r) => r.display === "active").sort((a, b) => a.valid_from.localeCompare(b.valid_from))
+    : [];
+  const upcoming = showGrouped
+    ? rows.filter((r) => r.display === "upcoming").sort((a, b) => a.valid_from.localeCompare(b.valid_from))
+    : [];
+  const past = showGrouped
+    ? rows
+        .filter((r) => r.display === "used" || r.display === "expired" || r.display === "cancelled")
+        .sort((a, b) => b.valid_from.localeCompare(a.valid_from))
+    : [];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/40"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by visitor, plate or code"
+          className="h-12 w-full rounded-[20px] border border-navy/15 bg-white pl-11 pr-3 text-base text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+        />
+      </div>
+
+      <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
+        {TABS.map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            onClick={() => setTab(t.value)}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-transform duration-100 active:scale-95 ${
+              tab === t.value ? "bg-navy text-white" : "bg-white text-navy"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="rounded-[20px] border border-dashed border-navy/20 bg-white p-6 text-center">
+          <p className="text-base font-semibold text-navy">No visitors yet.</p>
+          <p className="mt-2 text-sm text-navy/60">Create a pass above to get a code you can send on WhatsApp.</p>
+        </div>
+      ) : showGrouped ? (
+        <>
+          {activeNow.length > 0 ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-success">Happening now</h2>
+              <ul className="flex flex-col gap-3">
+                {activeNow.map((pass) => (
+                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {upcoming.length > 0 ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-accent">Upcoming</h2>
+              <ul className="flex flex-col gap-3">
+                {upcoming.map((pass) => (
+                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {past.length > 0 ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-navy/40">Past</h2>
+              <ul className="flex flex-col gap-3">
+                {past.map((pass) => (
+                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-[20px] border border-dashed border-navy/20 bg-white p-6 text-center">
+          <p className="text-base font-semibold text-navy">No passes match this search.</p>
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {filtered.map((pass) => (
+            <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

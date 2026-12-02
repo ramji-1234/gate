@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AlertCircle, Lock, Mail } from "lucide-react";
 import { signIn } from "./actions";
 import { Button } from "@/components/button";
@@ -13,6 +14,8 @@ export default async function LoginPage({
     <main className="flex flex-1 flex-col items-center justify-center bg-bg px-6 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" width={64} height={64} className="mb-4 rounded-[20px]" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/wordmark.png" alt="Vaultex" width={220} height={82} className="mb-2" />
           <p className="mt-2 text-base text-navy/70">Sign in to manage estate visitor access.</p>
@@ -53,6 +56,10 @@ export default async function LoginPage({
               className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
             />
           </label>
+
+          <Link href="/login/forgot-password" className="-mt-2 self-end text-sm font-semibold text-accent">
+            Forgot password?
+          </Link>
 
           <Button
             type="submit"

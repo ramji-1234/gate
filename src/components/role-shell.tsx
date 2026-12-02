@@ -1,5 +1,6 @@
-import { Home, LogOut, ShieldCheck, Users } from "lucide-react";
+import { Home, LogOut, Settings, ShieldCheck, Users } from "lucide-react";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { signOut } from "@/app/login/actions";
 import { ConfirmDialog } from "./confirm-dialog";
 import { harareGreeting } from "@/lib/time";
@@ -44,16 +45,26 @@ export function RoleShell({
           </div>
         </div>
 
-        <ConfirmDialog
-          triggerLabel="Sign out"
-          triggerIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
-          triggerClassName="inline-flex h-11 items-center gap-2 rounded-[20px] border border-white/30 px-4 text-sm font-semibold text-white active:bg-white/10"
-          title="Sign out of Vaultex?"
-          description="You'll need to sign in again to continue."
-          confirmLabel="Sign out"
-          confirmVariant="danger"
-          onConfirm={signOut}
-        />
+        <div className="flex items-center gap-2">
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[20px] border border-white/30 text-white active:bg-white/10"
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+          </Link>
+
+          <ConfirmDialog
+            triggerLabel="Sign out"
+            triggerIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
+            triggerClassName="inline-flex h-11 items-center gap-2 rounded-[20px] border border-white/30 px-4 text-sm font-semibold text-white active:bg-white/10"
+            title="Sign out of Vaultex?"
+            description="You'll need to sign in again to continue."
+            confirmLabel="Sign out"
+            confirmVariant="danger"
+            onConfirm={signOut}
+          />
+        </div>
       </header>
 
       <div className="flex flex-1 flex-col gap-4 px-6 py-6">{children}</div>

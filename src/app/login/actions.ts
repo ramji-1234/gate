@@ -21,18 +21,25 @@ export async function signIn(formData: FormData) {
   }
 
   const { data: userData } = await supabase.auth.getUser();
+  let role: string | null = null;
   if (userData.user) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("role, estate_id")
       .eq("id", userData.user.id)
       .maybeSingle();
-    if (profile?.role === "guard") {
-      await openGuardShift(profile.estate_id, userData.user.id);
+    if (profile) {
+      role = profile.role;
+      if (profile.role === "guard") {
+        await openGuardShift(profile.estate_id, userData.user.id);
+      }
     }
   }
 
-  redirect(withToast("/", "success", "Signed in successfully"));
+  // Redirect straight to the role's home page (not "/", which would
+  // then redirect again) so the success toast only ever attaches to
+  // one URL instead of showing twice across both redirects.
+  redirect(role ? withToast(`/${role}`, "success", "Signed in successfully") : "/");
 }
 
 export async function signOut() {

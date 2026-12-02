@@ -313,6 +313,47 @@ of moving between its tabs:
   functions to `dub1` (Dublin), the closest Vercel region to Ireland, so
   that round trip becomes a same-city hop instead of a transatlantic one.
 
+## Bug fixes, guard and resident improvements, passwords
+
+- **Fixed a real bug**: signing in showed the "Signed in successfully"
+  toast twice. It redirected to `/`, which immediately redirected again to
+  your role's page, carrying the same toast through both hops. Signing in
+  now goes straight to your role's page in one hop.
+- **The visitor never actually got the QR code.** WhatsApp's "click to
+  chat" link can only prefill text, so the message a resident sends only
+  ever contained the 6-digit code, never the QR image, making the guard's
+  "Scan QR" option effectively unusable. The pass page now has a
+  **Share QR code** button that uses the phone's own share sheet to send
+  the actual QR image through WhatsApp, Messages, or anything else (or
+  just downloads it, on a browser with no share sheet).
+- **Clarified the "no code" flow at the gate**: there is no way to read a
+  code over to the app by phone keypad. The guard calls the resident,
+  asks them to read out the visitor's 6-digit code, then taps
+  **"Got the code, enter it now"** to go back to the keypad and type it
+  in. This is now spelled out on screen instead of being left to guess.
+- **A guard can now see their own shift's log** ("My shift log" from the
+  gate screen): every code they've personally checked since they signed
+  in (or, once their shift has ended, their last shift), without needing
+  to ask the manager.
+- **The resident's visitor list now has a search box and status tabs**
+  (All, Active, Upcoming, Used, Expired, Cancelled), on top of the
+  existing "Happening now / Upcoming / Past" grouping (which still shows
+  on the "All" tab with no search text typed in).
+- **Everyone can change their own password** from a new Settings page
+  (the gear icon next to Sign out), without needing the manager to do it.
+- **Forgot password**: the sign-in screen has a "Forgot password?" link
+  that emails a reset link (Supabase's own built-in email sending, no
+  extra service). **One manual step is needed for this to work**: in the
+  Supabase dashboard, go to Authentication → URL Configuration →
+  Redirect URLs, and add:
+  - `https://guardu-iqhm.vercel.app/auth/confirm` (production)
+  - `http://localhost:3000/auth/confirm` (if you run it locally)
+
+  Without this, Supabase will refuse the reset link and the email won't
+  arrive. Supabase's own email sending is rate-limited (meant for
+  getting started, not high volume) — if that becomes a problem, Supabase's
+  docs explain how to connect a custom SMTP provider instead.
+
 ## Project status
 
 All five milestones from the original plan are done, plus the design
