@@ -114,7 +114,7 @@ export default async function LogPage({
                       fallback={<ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                     />
                     <span>
-                      {row.guard?.full_name ?? "Unknown"} · {formatHarareDateTime(row.time_in)}
+                      {row.guard?.full_name ?? "Unknown guard"} · {formatHarareDateTime(row.time_in)}
                     </span>
                   </div>
                   {row.result === "denied" ? (

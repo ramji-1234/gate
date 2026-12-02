@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CalendarClock, Car, CheckCircle2, Clock, History, Search, XCircle } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { CalendarClock, Car, CheckCircle2, Clock, History, Pencil, Search, XCircle } from "lucide-react";
 import { PassCodeChip } from "@/components/pass-code-chip";
 import { SubmitTextButton } from "@/components/submit-text-button";
+import { Button } from "@/components/button";
+import { useToast } from "@/components/toast-provider";
 import { STATUS_LABELS, type DisplayStatus } from "@/lib/pass-status";
 import { formatHarareDateShort, formatHarareDateTime, formatTime12h } from "@/lib/time";
-import { cancelPass } from "./actions";
+import { cancelPass, updateArrivalWindow } from "./actions";
 
 const BADGE_CLASSES: Record<DisplayStatus, string> = {
   active: "bg-success text-white",
@@ -38,8 +41,64 @@ export type PassRow = {
   display: DisplayStatus;
 };
 
+const timeInputClass =
+  "h-11 flex-1 rounded-[14px] border border-navy/15 bg-white px-3 text-sm text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30";
+
+function ArrivalTimeEditor({ pass, onDone }: { pass: PassRow; onDone: () => void }) {
+  const [start, setStart] = useState(pass.arrival_time_start.slice(0, 5));
+  const [end, setEnd] = useState(pass.arrival_time_end.slice(0, 5));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const { showToast } = useToast();
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    startTransition(async () => {
+      const res = await updateArrivalWindow(pass.id, { arrivalStart: start, arrivalEnd: end });
+      if (!res.ok) {
+        setError(res.message ?? "Something went wrong.");
+        return;
+      }
+      showToast("success", "Arrival time updated");
+      router.refresh();
+      onDone();
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2 border-t border-navy/10 pt-3">
+      {error ? <p className="text-xs font-medium text-danger">{error}</p> : null}
+      <div className="flex gap-2">
+        <input
+          type="time"
+          value={start}
+          onChange={(e) => setStart(e.target.value)}
+          required
+          className={timeInputClass}
+        />
+        <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} required className={timeInputClass} />
+      </div>
+      <div className="flex gap-4">
+        <Button type="submit" size="sm" fullWidth={false} loading={pending} loadingText="Saving...">
+          Save
+        </Button>
+        <button
+          type="button"
+          onClick={onDone}
+          className="text-sm font-semibold text-navy/50"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }) {
   const StatusIcon = STATUS_ICONS[pass.display];
+  const [editingTime, setEditingTime] = useState(false);
+  const canEditTime = pass.display === "active" || pass.display === "upcoming";
 
   return (
     <li className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
@@ -76,13 +135,29 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }
         </p>
       ) : null}
 
-      {pass.display === "active" || pass.display === "upcoming" ? (
-        <form action={cancelPass.bind(null, pass.id)}>
-          <SubmitTextButton className="text-sm font-semibold text-danger active:opacity-70">
-            Cancel this pass
-          </SubmitTextButton>
-        </form>
-      ) : null}
+      {editingTime ? (
+        <ArrivalTimeEditor pass={pass} onDone={() => setEditingTime(false)} />
+      ) : (
+        <div className="flex items-center gap-4">
+          {canEditTime ? (
+            <button
+              type="button"
+              onClick={() => setEditingTime(true)}
+              className="flex items-center gap-1.5 text-sm font-semibold text-accent"
+            >
+              <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Edit arrival time
+            </button>
+          ) : null}
+          {canEditTime ? (
+            <form action={cancelPass.bind(null, pass.id)}>
+              <SubmitTextButton className="text-sm font-semibold text-danger active:opacity-70">
+                Cancel this pass
+              </SubmitTextButton>
+            </form>
+          ) : null}
+        </div>
+      )}
     </li>
   );
 }

@@ -38,6 +38,14 @@ export function harareWeekdayShort(isoDate: string): string {
   );
 }
 
+// A full weekday name for a Harare calendar date, e.g. "Monday". Used for
+// the dashboard's day-of-week picker.
+export function harareWeekdayLong(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: HARARE_TZ, weekday: "long" }).format(
+    new Date(`${isoDate}T00:00:00Z`),
+  );
+}
+
 export function formatHarareDate(isoDate: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: HARARE_TZ,

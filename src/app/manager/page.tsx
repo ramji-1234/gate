@@ -11,6 +11,7 @@ import {
   harareDayRangeUtc,
   harareDaysAgo,
   harareToday,
+  harareWeekdayLong,
   harareWeekdayShort,
 } from "@/lib/time";
 
@@ -39,14 +40,23 @@ type VisitRow = {
   guard: { full_name: string; avatar_url: string | null } | null;
 };
 
-export default async function ManagerHome() {
+export default async function ManagerHome({
+  searchParams,
+}: {
+  searchParams: Promise<{ day?: string }>;
+}) {
   const { profile } = await requireProfile();
+  const { day } = await searchParams;
 
   const supabase = await createClient();
   const today = harareToday();
   const chartStart = harareDaysAgo(CHART_DAYS - 1);
-  const { start: todayStart, end: todayEnd } = harareDayRangeUtc(today);
+  const { end: todayEnd } = harareDayRangeUtc(today);
   const { start: chartRangeStart } = harareDayRangeUtc(chartStart);
+
+  const weekDayOptions = Array.from({ length: CHART_DAYS }, (_, i) => harareDaysAgo(CHART_DAYS - 1 - i));
+  const selectedDay = day && weekDayOptions.includes(day) ? day : today;
+  const { start: selectedDayStart, end: selectedDayEnd } = harareDayRangeUtc(selectedDay);
 
   const [{ data: weekRows }, { data: openShifts }] = await Promise.all([
     supabase
@@ -67,9 +77,9 @@ export default async function ManagerHome() {
   ]);
 
   const weekVisits = (weekRows ?? []) as unknown as VisitRow[];
-  const todaysVisits = weekVisits.filter((v) => v.time_in >= todayStart && v.time_in < todayEnd);
-  const allowedCount = todaysVisits.filter((v) => v.result === "allowed").length;
-  const deniedCount = todaysVisits.filter((v) => v.result === "denied").length;
+  const selectedDayVisits = weekVisits.filter((v) => v.time_in >= selectedDayStart && v.time_in < selectedDayEnd);
+  const allowedCount = selectedDayVisits.filter((v) => v.result === "allowed").length;
+  const deniedCount = selectedDayVisits.filter((v) => v.result === "denied").length;
 
   const chartCounts = new Map<string, { allowed: number; denied: number }>();
   for (const visit of weekVisits) {
@@ -91,40 +101,60 @@ export default async function ManagerHome() {
     guard: { full_name: string; avatar_url: string | null; phone: string | null } | null;
   }[];
 
-  const visitsToShow = todaysVisits.slice(0, VISITS_PREVIEW_COUNT);
-  const extraVisits = todaysVisits.length - visitsToShow.length;
+  const visitsToShow = selectedDayVisits.slice(0, VISITS_PREVIEW_COUNT);
+  const extraVisits = selectedDayVisits.length - visitsToShow.length;
+  const logsHeading = selectedDay === today ? "Logs today" : `Logs for ${harareWeekdayLong(selectedDay)}`;
+  const visitsHeading = selectedDay === today ? "Today's visits" : `${harareWeekdayLong(selectedDay)}'s visits`;
 
   return (
     <>
-      <div className="flex flex-col gap-4 lg:flex-row">
-        <div className="grid grid-cols-3 gap-3 lg:flex-[2]">
-          <Link
-            href={`/manager/log?from=${today}&to=${today}&result=allowed`}
-            className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
-          >
-            <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />
-            <p className="text-2xl font-bold text-success">{allowedCount}</p>
-            <p className="text-xs text-navy/60">Let in today</p>
-          </Link>
-          <Link
-            href={`/manager/log?from=${today}&to=${today}&result=denied`}
-            className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
-          >
-            <XCircle className="h-6 w-6 text-danger" aria-hidden="true" />
-            <p className="text-2xl font-bold text-danger">{deniedCount}</p>
-            <p className="text-xs text-navy/60">Denied today</p>
-          </Link>
-          <Link
-            href={`/manager/log?from=${today}&to=${today}`}
-            className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
-          >
-            <ClipboardList className="h-6 w-6 text-accent" aria-hidden="true" />
-            <p className="text-2xl font-bold text-navy">{todaysVisits.length}</p>
-            <p className="text-xs text-navy/60">Total today</p>
-          </Link>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-navy">{logsHeading}</h2>
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+            {weekDayOptions.map((dateIso) => (
+              <Link
+                key={dateIso}
+                href={`/manager?day=${dateIso}`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                  dateIso === selectedDay ? "bg-accent text-white" : "bg-white text-navy/60 shadow-sm"
+                }`}
+              >
+                {harareWeekdayShort(dateIso).slice(0, 2)}
+              </Link>
+            ))}
+          </div>
         </div>
 
-        <div className="rounded-[20px] bg-white p-4 shadow-sm lg:flex-1">
+        <div className="flex flex-col gap-4 lg:flex-row">
+          <div className="grid grid-cols-3 gap-3 lg:flex-[2]">
+            <Link
+              href={`/manager/log?from=${selectedDay}&to=${selectedDay}&result=allowed`}
+              className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
+            >
+              <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />
+              <p className="text-2xl font-bold text-success">{allowedCount}</p>
+              <p className="text-xs text-navy/60">Approved</p>
+            </Link>
+            <Link
+              href={`/manager/log?from=${selectedDay}&to=${selectedDay}&result=denied`}
+              className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
+            >
+              <XCircle className="h-6 w-6 text-danger" aria-hidden="true" />
+              <p className="text-2xl font-bold text-danger">{deniedCount}</p>
+              <p className="text-xs text-navy/60">Denied</p>
+            </Link>
+            <Link
+              href={`/manager/log?from=${selectedDay}&to=${selectedDay}`}
+              className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
+            >
+              <ClipboardList className="h-6 w-6 text-accent" aria-hidden="true" />
+              <p className="text-2xl font-bold text-navy">{selectedDayVisits.length}</p>
+              <p className="text-xs text-navy/60">Total</p>
+            </Link>
+          </div>
+
+          <div className="rounded-[20px] bg-white p-4 shadow-sm lg:flex-1">
           {onDuty.length === 0 ? (
             <p className="text-sm text-navy/60">No guard is currently signed in.</p>
           ) : (
@@ -161,6 +191,7 @@ export default async function ManagerHome() {
               ))}
             </ul>
           )}
+          </div>
         </div>
       </div>
 
@@ -170,17 +201,24 @@ export default async function ManagerHome() {
       </div>
 
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-navy">Today&apos;s visits</h2>
+        <h2 className="text-lg font-bold text-navy">{visitsHeading}</h2>
         {extraVisits > 0 ? (
-          <LinkButton href={`/manager/log?from=${today}&to=${today}`} variant="ghost" size="sm" fullWidth={false}>
-            View all {todaysVisits.length}
+          <LinkButton
+            href={`/manager/log?from=${selectedDay}&to=${selectedDay}`}
+            variant="ghost"
+            size="sm"
+            fullWidth={false}
+          >
+            View all {selectedDayVisits.length}
           </LinkButton>
         ) : null}
       </div>
 
       {visitsToShow.length === 0 ? (
         <div className="rounded-[20px] border border-dashed border-navy/20 bg-white p-6 text-center">
-          <p className="text-base font-semibold text-navy">No visits yet today.</p>
+          <p className="text-base font-semibold text-navy">
+            {selectedDay === today ? "No visits yet today." : "No visits that day."}
+          </p>
         </div>
       ) : (
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">

@@ -1,4 +1,4 @@
-import { AlertCircle, ChevronLeft, Lock } from "lucide-react";
+import { AlertCircle, ChevronLeft, Lock, Mail } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { Button } from "@/components/button";
@@ -16,6 +16,22 @@ const BADGE_BY_ROLE: Record<string, string> = {
 
 const inputClass =
   "h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30";
+
+const SUPPORT_EMAIL = "support@vaultex.app";
+
+function supportMailto(details: { role: string; estateName: string; fullName: string; email: string }): string {
+  const subject = `Vaultex support - ${BADGE_BY_ROLE[details.role] ?? details.role} - ${details.estateName}`;
+  const body = [
+    `Name: ${details.fullName}`,
+    `Role: ${BADGE_BY_ROLE[details.role] ?? details.role}`,
+    `Estate: ${details.estateName}`,
+    `Email: ${details.email}`,
+    "",
+    "Describe the issue below:",
+    "",
+  ].join("\n");
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 export default async function SettingsPage({
   searchParams,
@@ -67,6 +83,20 @@ export default async function SettingsPage({
             <PushNotificationsToggle />
           </section>
         ) : null}
+
+        <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
+          <h2 className="text-base font-bold text-navy">Need help?</h2>
+          <p className="text-sm text-navy/60">
+            Trouble with the app, a visitor, or anything else - send us a message and we will get back to you.
+          </p>
+          <a
+            href={supportMailto({ role: profile.role, estateName, fullName: profile.full_name, email })}
+            className="flex h-14 items-center justify-center gap-2 rounded-[20px] bg-navy/5 px-4 text-lg font-semibold text-navy lg:w-auto lg:min-w-[200px] lg:self-start"
+          >
+            <Mail className="h-5 w-5" aria-hidden="true" />
+            Contact support
+          </a>
+        </section>
 
         <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
           <h2 className="text-base font-bold text-navy">Change password</h2>
