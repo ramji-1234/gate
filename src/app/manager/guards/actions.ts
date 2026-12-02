@@ -5,8 +5,13 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { normalizePhone } from "@/lib/phone";
-import { createPerson, friendlyAdminError, removePerson, validateCreatePersonInput } from "@/lib/manager-people";
-import { withToast } from "@/lib/toast-redirect";
+import {
+  createPerson,
+  friendlyAdminError,
+  removePerson,
+  validateCreatePersonInput,
+  type CreatePersonFieldErrors,
+} from "@/lib/manager-people";
 
 async function requireManager() {
   const { profile } = await requireProfile();
@@ -16,51 +21,57 @@ async function requireManager() {
   return profile;
 }
 
-export async function addGuard(formData: FormData) {
+export type ActionResult = { ok: true } | { ok: false; message: string };
+
+export type AddGuardInput = { fullName: string; email: string; password: string; phone: string };
+
+export type AddGuardResult =
+  | { ok: true }
+  | { ok: false; fieldErrors?: CreatePersonFieldErrors; message?: string };
+
+export async function addGuard(input: AddGuardInput): Promise<AddGuardResult> {
   const manager = await requireManager();
 
-  const input = {
+  const normalized = {
     role: "guard" as const,
-    fullName: String(formData.get("full_name") ?? "").trim(),
-    email: String(formData.get("email") ?? "").trim().toLowerCase(),
-    password: String(formData.get("password") ?? ""),
-    phone: String(formData.get("phone") ?? "").trim(),
+    fullName: input.fullName.trim(),
+    email: input.email.trim().toLowerCase(),
+    password: input.password,
+    phone: input.phone.trim(),
     houseId: null,
   };
 
-  const errors = validateCreatePersonInput(input);
-  if (errors.length > 0) {
-    redirect(`/manager/guards?error=${encodeURIComponent(errors.join(" "))}`);
+  const fieldErrors = validateCreatePersonInput(normalized);
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
   }
 
   let result;
   try {
-    result = await createPerson(manager.estate_id, input);
+    result = await createPerson(manager.estate_id, normalized);
   } catch (err) {
-    redirect(`/manager/guards?error=${encodeURIComponent(friendlyAdminError(err))}`);
+    return { ok: false, message: friendlyAdminError(err) };
   }
 
   if (!result.ok) {
-    redirect(`/manager/guards?error=${encodeURIComponent(result.message)}`);
+    return { ok: false, message: result.message };
   }
 
-  redirect(withToast("/manager/guards", "success", `${input.fullName} added as a guard`));
+  revalidatePath("/manager/guards");
+  return { ok: true };
 }
 
-export async function updateGuard(profileId: string, formData: FormData) {
+export type UpdateGuardInput = { fullName: string; phone: string };
+
+export async function updateGuard(profileId: string, input: UpdateGuardInput): Promise<ActionResult> {
   const manager = await requireManager();
 
-  const fullName = String(formData.get("full_name") ?? "").trim();
-  const rawPhone = String(formData.get("phone") ?? "").trim();
+  const fullName = input.fullName.trim();
+  const rawPhone = input.phone.trim();
 
-  const errors: string[] = [];
-  if (!fullName) errors.push("Enter the guard's name.");
+  if (!fullName) return { ok: false, message: "Enter the guard's name." };
   const phone = rawPhone ? normalizePhone(rawPhone) : null;
-  if (rawPhone && !phone) errors.push("Enter a valid phone number.");
-
-  if (errors.length > 0) {
-    redirect(`/manager/guards?error=${encodeURIComponent(errors.join(" "))}`);
-  }
+  if (rawPhone && !phone) return { ok: false, message: "Enter a valid phone number." };
 
   const supabase = await createClient();
   await supabase
@@ -71,21 +82,23 @@ export async function updateGuard(profileId: string, formData: FormData) {
     .eq("role", "guard");
 
   revalidatePath("/manager/guards");
+  return { ok: true };
 }
 
-export async function removeGuard(profileId: string) {
+export async function removeGuard(profileId: string): Promise<ActionResult> {
   const manager = await requireManager();
 
   let result;
   try {
     result = await removePerson(profileId, manager.estate_id, "guard");
   } catch (err) {
-    redirect(`/manager/guards?error=${encodeURIComponent(friendlyAdminError(err))}`);
+    return { ok: false, message: friendlyAdminError(err) };
   }
 
   if (!result.ok) {
-    redirect(`/manager/guards?error=${encodeURIComponent(result.message)}`);
+    return { ok: false, message: result.message };
   }
 
   revalidatePath("/manager/guards");
+  return { ok: true };
 }

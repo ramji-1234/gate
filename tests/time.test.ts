@@ -20,16 +20,20 @@ describe("harareDayRangeUtc", () => {
 });
 
 describe("formatTime12h", () => {
-  test("midnight is 12:00 AM", () => {
-    expect(formatTime12h("00:00")).toBe("12:00 AM");
+  test("midnight is 12 AM, dropping the :00", () => {
+    expect(formatTime12h("00:00")).toBe("12 AM");
   });
 
   test("morning stays AM", () => {
     expect(formatTime12h("08:05")).toBe("8:05 AM");
   });
 
-  test("noon is 12:00 PM", () => {
-    expect(formatTime12h("12:00")).toBe("12:00 PM");
+  test("on-the-hour drops the :00", () => {
+    expect(formatTime12h("08:00")).toBe("8 AM");
+  });
+
+  test("noon is 12 PM, dropping the :00", () => {
+    expect(formatTime12h("12:00")).toBe("12 PM");
   });
 
   test("afternoon converts to PM", () => {
@@ -54,6 +58,10 @@ describe("formatHarareDateShort", () => {
 describe("formatHarareClockTime", () => {
   test("gives just the 12-hour time", () => {
     expect(formatHarareClockTime("2026-12-02T10:30:00Z")).toBe("12:30 PM");
+  });
+
+  test("drops the :00 minutes on the hour", () => {
+    expect(formatHarareClockTime("2026-12-02T10:00:00Z")).toBe("12 PM");
   });
 });
 

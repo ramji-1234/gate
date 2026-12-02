@@ -98,25 +98,31 @@ export function harareNowTime(): string {
 }
 
 // Turns a stored 24-hour "HH:MM" (or "HH:MM:SS") time into a 12-hour
-// display string, e.g. "14:30" -> "2:30 PM". Display only.
+// display string, e.g. "14:30" -> "2:30 PM", but drops a ":00" minute,
+// e.g. "08:00" -> "8 AM". Display only.
 export function formatTime12h(time: string): string {
-  const [hoursStr, minutes] = time.split(":");
+  const [hoursStr, minutesStr] = time.split(":");
   const hours24 = parseInt(hoursStr, 10);
+  const minutes = parseInt(minutesStr, 10);
   const period = hours24 >= 12 ? "PM" : "AM";
   const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
-  return `${hours12}:${minutes} ${period}`;
+  return minutes === 0 ? `${hours12} ${period}` : `${hours12}:${minutesStr} ${period}`;
 }
 
-// Just the 12-hour clock time out of a full timestamp, e.g. "2:30 PM".
-// Used where the date is already obvious from context (e.g. "today's
-// visits").
+// Just the 12-hour clock time out of a full timestamp, e.g. "2:30 PM" or
+// "2 PM" when the minutes are exactly on the hour. Used where the date is
+// already obvious from context (e.g. "today's visits").
 export function formatHarareClockTime(isoTimestamp: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: HARARE_TZ,
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-  }).format(new Date(isoTimestamp));
+  }).formatToParts(new Date(isoTimestamp));
+  const hour = parts.find((p) => p.type === "hour")?.value ?? "";
+  const minute = parts.find((p) => p.type === "minute")?.value ?? "";
+  const period = parts.find((p) => p.type === "dayPeriod")?.value ?? "";
+  return minute === "00" ? `${hour} ${period}` : `${hour}:${minute} ${period}`;
 }
 
 // A full Harare date and time for display, day-month-year order with a

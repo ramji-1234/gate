@@ -67,7 +67,8 @@ export function RoleShell({
             <ConfirmDialog
               triggerLabel="Sign out"
               triggerIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
-              triggerClassName="inline-flex h-11 shrink-0 items-center gap-2 rounded-[20px] border border-white/30 px-4 text-sm font-semibold text-white active:bg-white/10"
+              triggerClassName="flex h-11 w-11 shrink-0 items-center justify-center rounded-[20px] border border-white/30 text-white active:bg-white/10"
+              hideTriggerLabel
               title="Sign out of Vaultex?"
               description="You'll need to sign in again to continue."
               confirmLabel="Sign out"

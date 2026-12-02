@@ -31,7 +31,12 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
   const [selectedHouseId, setSelectedHouseId] = useState("");
+  const [houseQuery, setHouseQuery] = useState("");
   const [contacts, setContacts] = useState<HouseContact[] | null>(null);
+  const selectedHouse = houses.find((h) => h.id === selectedHouseId) ?? null;
+  const filteredHouses = houseQuery.trim()
+    ? houses.filter((h) => h.label.toLowerCase().includes(houseQuery.trim().toLowerCase()))
+    : houses;
   const [approvingContact, setApprovingContact] = useState<HouseContact | null>(null);
   const [manualVisitorName, setManualVisitorName] = useState("");
   const [manualVehiclePlate, setManualVehiclePlate] = useState("");
@@ -215,19 +220,47 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         </p>
         {houses.length === 0 ? (
           <p className="text-sm text-navy/60">No houses have been set up for this estate yet.</p>
+        ) : selectedHouse ? (
+          <div className="flex items-center justify-between rounded-[20px] border border-navy/15 bg-white px-4 py-3">
+            <span className="text-lg font-semibold text-navy">{selectedHouse.label}</span>
+            <button
+              type="button"
+              className="text-sm font-semibold text-accent"
+              onClick={() => {
+                selectHouse("");
+                setHouseQuery("");
+              }}
+            >
+              Change
+            </button>
+          </div>
         ) : (
-          <select
-            value={selectedHouseId}
-            onChange={(e) => selectHouse(e.target.value)}
-            className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy"
-          >
-            <option value="">Choose a house</option>
-            {houses.map((house) => (
-              <option key={house.id} value={house.id}>
-                {house.label}
-              </option>
-            ))}
-          </select>
+          <>
+            <input
+              type="text"
+              value={houseQuery}
+              onChange={(e) => setHouseQuery(e.target.value)}
+              placeholder="Search for the house or address..."
+              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy"
+            />
+            {filteredHouses.length === 0 ? (
+              <p className="text-sm text-navy/60">No houses match &quot;{houseQuery}&quot;.</p>
+            ) : (
+              <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+                {filteredHouses.map((house) => (
+                  <li key={house.id}>
+                    <button
+                      type="button"
+                      className="w-full rounded-[16px] bg-white px-4 py-3 text-left text-base text-navy shadow-sm active:bg-navy/5"
+                      onClick={() => selectHouse(house.id)}
+                    >
+                      {house.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
 
         {contacts ? (
@@ -266,6 +299,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           className="mt-auto"
           onClick={() => {
             setSelectedHouseId("");
+            setHouseQuery("");
             setContacts(null);
             setMode("keypad");
           }}

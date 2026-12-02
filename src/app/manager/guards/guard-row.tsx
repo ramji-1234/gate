@@ -25,7 +25,14 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
 
   function saveEdit(formData: FormData) {
     startTransition(async () => {
-      await updateGuard(guard.id, formData);
+      const res = await updateGuard(guard.id, {
+        fullName: String(formData.get("full_name") ?? ""),
+        phone: String(formData.get("phone") ?? ""),
+      });
+      if (!res.ok) {
+        showToast("error", res.message);
+        return;
+      }
       setEditing(false);
       showToast("success", "Guard details updated");
     });
@@ -79,10 +86,10 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
         {guard.email}
       </p>
       {guard.phone ? (
-        <p className="flex items-center gap-1.5 text-sm text-navy/60">
+        <a href={`tel:${guard.phone}`} className="flex items-center gap-1.5 text-sm font-semibold text-accent">
           <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {guard.phone}
-        </p>
+          Call {guard.phone}
+        </a>
       ) : null}
       <div className="mt-3 flex gap-2">
         <Button type="button" variant="outline" size="sm" className="flex-1" onClick={() => setEditing(true)}>
@@ -96,7 +103,11 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
           description="This deletes their login entirely. They won't be able to sign in again, and this can't be undone."
           confirmLabel="Remove"
           onConfirm={async () => {
-            await removeGuard(guard.id);
+            const res = await removeGuard(guard.id);
+            if (!res.ok) {
+              showToast("error", res.message);
+              return;
+            }
             showToast("success", `${guard.full_name} removed`);
           }}
         />

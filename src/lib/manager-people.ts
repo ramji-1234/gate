@@ -17,15 +17,19 @@ export type CreatePersonInput = {
   houseId: string | null;
 };
 
-export function validateCreatePersonInput(input: CreatePersonInput): string[] {
-  const errors: string[] = [];
-  if (!input.fullName) errors.push("Enter the person's name.");
+export type CreatePersonFieldErrors = Partial<
+  Record<"fullName" | "email" | "password" | "phone" | "houseId", string>
+>;
+
+export function validateCreatePersonInput(input: CreatePersonInput): CreatePersonFieldErrors {
+  const errors: CreatePersonFieldErrors = {};
+  if (!input.fullName) errors.fullName = "Enter the person's name.";
   if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
-    errors.push("Enter a valid email address.");
+    errors.email = "Enter a valid email address.";
   }
-  if (input.password.length < 8) errors.push("Password must be at least 8 characters.");
-  if (input.role === "resident" && !input.houseId) errors.push("Choose a house.");
-  if (input.phone && !normalizePhone(input.phone)) errors.push("Enter a valid phone number.");
+  if (input.password.length < 8) errors.password = "Password must be at least 8 characters.";
+  if (input.role === "resident" && !input.houseId) errors.houseId = "Choose a house.";
+  if (input.phone && !normalizePhone(input.phone)) errors.phone = "Enter a valid phone number (10 digits, or +263 and 9 more).";
   return errors;
 }
 

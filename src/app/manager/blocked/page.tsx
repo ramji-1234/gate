@@ -1,20 +1,12 @@
-import { AlertCircle, Ban, Car, User } from "lucide-react";
+import { Ban, Car, User } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/button";
-import { SubmitTextButton } from "@/components/submit-text-button";
-import { addBlocked, removeBlocked } from "./actions";
+import { AddBlockedForm } from "./add-blocked-form";
+import { RemoveBlockedButton } from "./remove-blocked-button";
 
-const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text-base text-navy";
-
-export default async function BlockedPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
+export default async function BlockedPage() {
   const { profile } = await requireProfile();
 
-  const { error } = await searchParams;
   const supabase = await createClient();
   const { data: blocked } = await supabase
     .from("blocked_list")
@@ -26,13 +18,6 @@ export default async function BlockedPage({
 
   return (
     <>
-      {error ? (
-        <p className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
-        </p>
-      ) : null}
-
       <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
           <Ban className="h-5 w-5 text-danger" aria-hidden="true" />
@@ -42,28 +27,7 @@ export default async function BlockedPage({
           Enter a name, a vehicle plate, or both. A visitor is blocked at the gate if either matches,
           even with a valid code.
         </p>
-        <form action={addBlocked} className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Visitor name</span>
-            <input name="visitor_name" className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Vehicle plate</span>
-            <input name="vehicle_plate" className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Reason (optional)</span>
-            <input name="reason" className={inputClass} />
-          </label>
-          <Button
-            type="submit"
-            variant="danger"
-            icon={<Ban className="h-5 w-5" aria-hidden="true" />}
-            className="lg:col-span-3"
-          >
-            Block
-          </Button>
-        </form>
+        <AddBlockedForm />
       </section>
 
       <h2 className="text-lg font-bold text-navy">Blocked list</h2>
@@ -89,11 +53,7 @@ export default async function BlockedPage({
                   ) : null}
                   {entry.reason ? <p className="text-sm text-navy/60">{entry.reason}</p> : null}
                 </div>
-                <form action={removeBlocked.bind(null, entry.id)}>
-                  <SubmitTextButton className="text-sm font-semibold text-danger active:opacity-70">
-                    Remove
-                  </SubmitTextButton>
-                </form>
+                <RemoveBlockedButton entryId={entry.id} />
               </div>
             </li>
           ))}

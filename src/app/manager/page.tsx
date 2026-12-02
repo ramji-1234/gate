@@ -1,4 +1,4 @@
-import { Car, CheckCircle2, ClipboardList, Home, ShieldCheck, User, XCircle } from "lucide-react";
+import { Car, CheckCircle2, ClipboardList, Home, Phone, ShieldCheck, User, XCircle } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { LinkButton } from "@/components/link-button";
@@ -57,7 +57,7 @@ export default async function ManagerHome() {
       .order("time_in", { ascending: false }),
     supabase
       .from("shifts")
-      .select("started_at, guard:profiles(full_name, avatar_url)")
+      .select("started_at, guard:profiles(full_name, avatar_url, phone)")
       .eq("estate_id", profile.estate_id)
       .is("ended_at", null)
       .order("started_at", { ascending: true }),
@@ -85,7 +85,7 @@ export default async function ManagerHome() {
 
   const onDuty = (openShifts ?? []) as unknown as {
     started_at: string;
-    guard: { full_name: string; avatar_url: string | null } | null;
+    guard: { full_name: string; avatar_url: string | null; phone: string | null } | null;
   }[];
 
   const visitsToShow = todaysVisits.slice(0, VISITS_PREVIEW_COUNT);
@@ -122,16 +122,27 @@ export default async function ManagerHome() {
           ) : (
             <ul className="flex flex-col gap-2">
               {onDuty.map((shift, i) => (
-                <li key={i} className="flex items-center gap-2 text-sm text-navy">
-                  <Avatar
-                    src={shift.guard?.avatar_url}
-                    size={28}
-                    fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
-                  />
-                  <span>
-                    <span className="font-semibold">{shift.guard?.full_name ?? "Unknown guard"}</span>{" "}
-                    <span className="text-navy/60">since {formatHarareClockTime(shift.started_at)}</span>
-                  </span>
+                <li key={i} className="flex items-center justify-between gap-2 text-sm text-navy">
+                  <div className="flex items-center gap-2">
+                    <Avatar
+                      src={shift.guard?.avatar_url}
+                      size={28}
+                      fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
+                    />
+                    <span>
+                      <span className="font-semibold">{shift.guard?.full_name ?? "Unknown guard"}</span>{" "}
+                      <span className="text-navy/60">since {formatHarareClockTime(shift.started_at)}</span>
+                    </span>
+                  </div>
+                  {shift.guard?.phone ? (
+                    <a
+                      href={`tel:${shift.guard.phone}`}
+                      aria-label={`Call ${shift.guard.full_name}`}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent"
+                    >
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  ) : null}
                 </li>
               ))}
             </ul>

@@ -7,6 +7,7 @@ export function ConfirmDialog({
   triggerLabel,
   triggerIcon,
   triggerClassName,
+  hideTriggerLabel = false,
   title,
   description,
   confirmLabel,
@@ -16,6 +17,7 @@ export function ConfirmDialog({
   triggerLabel: string;
   triggerIcon?: ReactNode;
   triggerClassName?: string;
+  hideTriggerLabel?: boolean;
   title: string;
   description: string;
   confirmLabel: string;
@@ -34,9 +36,14 @@ export function ConfirmDialog({
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={triggerClassName}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={triggerClassName}
+        aria-label={hideTriggerLabel ? triggerLabel : undefined}
+      >
         {triggerIcon}
-        {triggerLabel}
+        {hideTriggerLabel ? <span className="sr-only">{triggerLabel}</span> : triggerLabel}
       </button>
 
       {open ? (

@@ -5,8 +5,13 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { normalizePhone } from "@/lib/phone";
-import { createPerson, friendlyAdminError, removePerson, validateCreatePersonInput } from "@/lib/manager-people";
-import { withToast } from "@/lib/toast-redirect";
+import {
+  createPerson,
+  friendlyAdminError,
+  removePerson,
+  validateCreatePersonInput,
+  type CreatePersonFieldErrors,
+} from "@/lib/manager-people";
 
 async function requireManager() {
   const { profile } = await requireProfile();
@@ -16,86 +21,98 @@ async function requireManager() {
   return profile;
 }
 
-export async function addHouse(formData: FormData) {
-  const manager = await requireManager();
-  const label = String(formData.get("label") ?? "").trim();
+export type ActionResult = { ok: true } | { ok: false; message: string };
 
-  if (!label) {
-    redirect(`/manager/residents?error=${encodeURIComponent("Enter a house name.")}`);
+export async function addHouse(label: string): Promise<ActionResult> {
+  const manager = await requireManager();
+  const trimmed = label.trim();
+
+  if (!trimmed) {
+    return { ok: false, message: "Enter a house name." };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("houses").insert({ estate_id: manager.estate_id, label });
+  const { error } = await supabase.from("houses").insert({ estate_id: manager.estate_id, label: trimmed });
 
   if (error) {
     const message = error.code === "23505" ? "A house with that name already exists." : "Could not add that house.";
-    redirect(`/manager/residents?error=${encodeURIComponent(message)}`);
+    return { ok: false, message };
   }
 
-  redirect(withToast("/manager/residents", "success", `${label} added`));
+  revalidatePath("/manager/residents");
+  return { ok: true };
 }
 
-export async function deleteHouse(houseId: string, houseLabel: string) {
+export async function deleteHouse(houseId: string): Promise<ActionResult> {
   const manager = await requireManager();
   const supabase = await createClient();
   const { error } = await supabase.from("houses").delete().eq("id", houseId).eq("estate_id", manager.estate_id);
 
   if (error) {
-    redirect(
-      `/manager/residents?error=${encodeURIComponent("Reassign or remove residents from this house before deleting it.")}`,
-    );
+    return { ok: false, message: "Reassign or remove residents from this house before deleting it." };
   }
 
-  redirect(withToast("/manager/residents", "success", `${houseLabel} removed`));
+  revalidatePath("/manager/residents");
+  return { ok: true };
 }
 
-export async function addResident(formData: FormData) {
+export type AddResidentInput = {
+  fullName: string;
+  email: string;
+  password: string;
+  phone: string;
+  houseId: string;
+};
+
+export type AddResidentResult =
+  | { ok: true }
+  | { ok: false; fieldErrors?: CreatePersonFieldErrors; message?: string };
+
+export async function addResident(input: AddResidentInput): Promise<AddResidentResult> {
   const manager = await requireManager();
 
-  const input = {
+  const normalized = {
     role: "resident" as const,
-    fullName: String(formData.get("full_name") ?? "").trim(),
-    email: String(formData.get("email") ?? "").trim().toLowerCase(),
-    password: String(formData.get("password") ?? ""),
-    phone: String(formData.get("phone") ?? "").trim(),
-    houseId: String(formData.get("house_id") ?? "") || null,
+    fullName: input.fullName.trim(),
+    email: input.email.trim().toLowerCase(),
+    password: input.password,
+    phone: input.phone.trim(),
+    houseId: input.houseId || null,
   };
 
-  const errors = validateCreatePersonInput(input);
-  if (errors.length > 0) {
-    redirect(`/manager/residents?error=${encodeURIComponent(errors.join(" "))}`);
+  const fieldErrors = validateCreatePersonInput(normalized);
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
   }
 
   let result;
   try {
-    result = await createPerson(manager.estate_id, input);
+    result = await createPerson(manager.estate_id, normalized);
   } catch (err) {
-    redirect(`/manager/residents?error=${encodeURIComponent(friendlyAdminError(err))}`);
+    return { ok: false, message: friendlyAdminError(err) };
   }
 
   if (!result.ok) {
-    redirect(`/manager/residents?error=${encodeURIComponent(result.message)}`);
+    return { ok: false, message: result.message };
   }
 
-  redirect(withToast("/manager/residents", "success", `${input.fullName} added as a resident`));
+  revalidatePath("/manager/residents");
+  return { ok: true };
 }
 
-export async function updateResident(profileId: string, formData: FormData) {
+export type UpdateResidentInput = { fullName: string; phone: string; houseId: string };
+
+export async function updateResident(profileId: string, input: UpdateResidentInput): Promise<ActionResult> {
   const manager = await requireManager();
 
-  const fullName = String(formData.get("full_name") ?? "").trim();
-  const rawPhone = String(formData.get("phone") ?? "").trim();
-  const houseId = String(formData.get("house_id") ?? "");
+  const fullName = input.fullName.trim();
+  const rawPhone = input.phone.trim();
+  const houseId = input.houseId;
 
-  const errors: string[] = [];
-  if (!fullName) errors.push("Enter the resident's name.");
-  if (!houseId) errors.push("Choose a house.");
+  if (!fullName) return { ok: false, message: "Enter the resident's name." };
+  if (!houseId) return { ok: false, message: "Choose a house." };
   const phone = rawPhone ? normalizePhone(rawPhone) : null;
-  if (rawPhone && !phone) errors.push("Enter a valid phone number.");
-
-  if (errors.length > 0) {
-    redirect(`/manager/residents?error=${encodeURIComponent(errors.join(" "))}`);
-  }
+  if (rawPhone && !phone) return { ok: false, message: "Enter a valid phone number." };
 
   const supabase = await createClient();
   await supabase
@@ -106,21 +123,23 @@ export async function updateResident(profileId: string, formData: FormData) {
     .eq("role", "resident");
 
   revalidatePath("/manager/residents");
+  return { ok: true };
 }
 
-export async function removeResident(profileId: string) {
+export async function removeResident(profileId: string): Promise<ActionResult> {
   const manager = await requireManager();
 
   let result;
   try {
     result = await removePerson(profileId, manager.estate_id, "resident");
   } catch (err) {
-    redirect(`/manager/residents?error=${encodeURIComponent(friendlyAdminError(err))}`);
+    return { ok: false, message: friendlyAdminError(err) };
   }
 
   if (!result.ok) {
-    redirect(`/manager/residents?error=${encodeURIComponent(result.message)}`);
+    return { ok: false, message: result.message };
   }
 
   revalidatePath("/manager/residents");
+  return { ok: true };
 }

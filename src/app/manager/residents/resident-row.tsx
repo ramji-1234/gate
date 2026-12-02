@@ -28,7 +28,15 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
 
   function saveEdit(formData: FormData) {
     startTransition(async () => {
-      await updateResident(resident.id, formData);
+      const res = await updateResident(resident.id, {
+        fullName: String(formData.get("full_name") ?? ""),
+        phone: String(formData.get("phone") ?? ""),
+        houseId: String(formData.get("house_id") ?? ""),
+      });
+      if (!res.ok) {
+        showToast("error", res.message);
+        return;
+      }
       setEditing(false);
       showToast("success", "Resident details updated");
     });
@@ -91,10 +99,10 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
         {houseLabel}
       </p>
       {resident.phone ? (
-        <p className="flex items-center gap-1.5 text-sm text-navy/60">
+        <a href={`tel:${resident.phone}`} className="flex items-center gap-1.5 text-sm font-semibold text-accent">
           <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {resident.phone}
-        </p>
+          Call {resident.phone}
+        </a>
       ) : null}
       <div className="mt-3 flex gap-2">
         <Button type="button" variant="outline" size="sm" className="flex-1" onClick={() => setEditing(true)}>
@@ -108,7 +116,11 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
           description="This deletes their login entirely. They won't be able to sign in again, and this can't be undone."
           confirmLabel="Remove"
           onConfirm={async () => {
-            await removeResident(resident.id);
+            const res = await removeResident(resident.id);
+            if (!res.ok) {
+              showToast("error", res.message);
+              return;
+            }
             showToast("success", `${resident.full_name} removed`);
           }}
         />
