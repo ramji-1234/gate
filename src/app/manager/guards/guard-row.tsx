@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Mail, Phone, ShieldCheck, Trash2, User } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, Mail, Phone, ShieldCheck, Trash2, User } from "lucide-react";
 import { removeGuard, updateGuard } from "./actions";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -20,20 +21,28 @@ const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text
 
 export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: string }) {
   const [editing, setEditing] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const router = useRouter();
   const { showToast } = useToast();
 
   function saveEdit(formData: FormData) {
     startTransition(async () => {
       const res = await updateGuard(guard.id, {
         fullName: String(formData.get("full_name") ?? ""),
+        email: String(formData.get("email") ?? ""),
         phone: String(formData.get("phone") ?? ""),
       });
       if (!res.ok) {
-        showToast("error", res.message);
+        setFormError(res.message ?? null);
+        setFieldErrors(res.fieldErrors ?? {});
         return;
       }
+      setFormError(null);
+      setFieldErrors({});
       setEditing(false);
+      router.refresh();
       showToast("success", "Guard details updated");
     });
   }
@@ -42,19 +51,41 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
     return (
       <li className="rounded-[20px] bg-white p-4 shadow-sm">
         <form action={saveEdit} className="flex flex-col gap-3">
+          {formError ? (
+            <p className="flex items-start gap-1.5 text-sm font-medium text-danger">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {formError}
+            </p>
+          ) : null}
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Name</span>
             <input name="full_name" defaultValue={guard.full_name} required className={inputClass} />
+            {fieldErrors.fullName ? <span className="text-xs text-danger">{fieldErrors.fullName}</span> : null}
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-navy">Email (their login)</span>
+            <input name="email" type="email" defaultValue={guard.email} required className={inputClass} />
+            {fieldErrors.email ? <span className="text-xs text-danger">{fieldErrors.email}</span> : null}
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Phone</span>
             <input name="phone" defaultValue={guard.phone ?? ""} className={inputClass} />
+            {fieldErrors.phone ? <span className="text-xs text-danger">{fieldErrors.phone}</span> : null}
           </label>
           <div className="flex gap-2">
             <Button type="submit" size="sm">
               Save
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setEditing(false);
+                setFormError(null);
+                setFieldErrors({});
+              }}
+            >
               Cancel
             </Button>
           </div>
@@ -109,6 +140,7 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
               return;
             }
             showToast("success", `${guard.full_name} removed`);
+            router.refresh();
           }}
         />
       </div>

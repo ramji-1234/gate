@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizePhone } from "@/lib/phone";
+import { friendlyAdminError } from "@/lib/manager-people";
 import { withToast } from "@/lib/toast-redirect";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -79,4 +82,69 @@ export async function changePassword(formData: FormData) {
   }
 
   redirect(withToast("/settings", "success", "Password updated"));
+}
+
+export type UpdateContactFieldErrors = Partial<Record<"email" | "phone", string>>;
+export type UpdateContactResult = { ok: true } | { ok: false; fieldErrors?: UpdateContactFieldErrors; message?: string };
+
+// Residents can change their own email and phone here. Email is also the
+// login credential (Supabase Auth's own email, not just the profiles
+// copy), so changing it updates both. We use the admin client to apply it
+// immediately rather than Supabase's double-confirmation email-change
+// flow, to keep this simple - there's no "check your new inbox" step.
+export async function updateContactInfo(input: { email: string; phone: string }): Promise<UpdateContactResult> {
+  const { profile, email: currentEmail } = await requireProfile();
+
+  if (profile.role !== "resident") {
+    return { ok: false, message: "Only residents can change their contact details here." };
+  }
+
+  const newEmail = input.email.trim().toLowerCase();
+  const rawPhone = input.phone.trim();
+
+  const fieldErrors: UpdateContactFieldErrors = {};
+  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+    fieldErrors.email = "Enter a valid email address.";
+  }
+  const phone = rawPhone ? normalizePhone(rawPhone) : null;
+  if (rawPhone && !phone) {
+    fieldErrors.phone = "Enter a valid phone number.";
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
+  }
+
+  const supabase = await createClient();
+
+  if (newEmail !== currentEmail.toLowerCase()) {
+    let admin;
+    try {
+      admin = createAdminClient();
+    } catch (err) {
+      return { ok: false, message: friendlyAdminError(err) };
+    }
+
+    const { error: emailError } = await admin.auth.admin.updateUserById(profile.id, {
+      email: newEmail,
+      email_confirm: true,
+    });
+
+    if (emailError) {
+      const message = emailError.message.toLowerCase().includes("already")
+        ? "That email is already in use."
+        : "Could not update your email. Please try again.";
+      return { ok: false, fieldErrors: { email: message } };
+    }
+  }
+
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .update({ email: newEmail, phone })
+    .eq("id", profile.id);
+
+  if (profileError) {
+    return { ok: false, message: "Could not save your details. Please try again." };
+  }
+
+  return { ok: true };
 }

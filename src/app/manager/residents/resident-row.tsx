@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Home, Mail, Phone, Trash2, User } from "lucide-react";
 import { removeResident, updateResident } from "./actions";
 import { Button } from "@/components/button";
@@ -23,6 +24,7 @@ const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text
 export function ResidentRow({ resident, houses }: { resident: Resident; houses: House[] }) {
   const [editing, setEditing] = useState(false);
   const [, startTransition] = useTransition();
+  const router = useRouter();
   const { showToast } = useToast();
   const houseLabel = houses.find((h) => h.id === resident.house_id)?.label ?? "No house";
 
@@ -39,6 +41,7 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
       }
       setEditing(false);
       showToast("success", "Resident details updated");
+      router.refresh();
     });
   }
 
@@ -122,6 +125,7 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
               return;
             }
             showToast("success", `${resident.full_name} removed`);
+            router.refresh();
           }}
         />
       </div>

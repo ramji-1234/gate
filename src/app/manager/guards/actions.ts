@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
 import {
   createPerson,
@@ -61,22 +62,66 @@ export async function addGuard(input: AddGuardInput): Promise<AddGuardResult> {
   return { ok: true };
 }
 
-export type UpdateGuardInput = { fullName: string; phone: string };
+export type UpdateGuardInput = { fullName: string; email: string; phone: string };
+export type UpdateGuardFieldErrors = Partial<Record<"fullName" | "email" | "phone", string>>;
+export type UpdateGuardResult = { ok: true } | { ok: false; fieldErrors?: UpdateGuardFieldErrors; message?: string };
 
-export async function updateGuard(profileId: string, input: UpdateGuardInput): Promise<ActionResult> {
+export async function updateGuard(profileId: string, input: UpdateGuardInput): Promise<UpdateGuardResult> {
   const manager = await requireManager();
 
   const fullName = input.fullName.trim();
+  const newEmail = input.email.trim().toLowerCase();
   const rawPhone = input.phone.trim();
 
-  if (!fullName) return { ok: false, message: "Enter the guard's name." };
+  const fieldErrors: UpdateGuardFieldErrors = {};
+  if (!fullName) fieldErrors.fullName = "Enter the guard's name.";
+  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+    fieldErrors.email = "Enter a valid email address.";
+  }
   const phone = rawPhone ? normalizePhone(rawPhone) : null;
-  if (rawPhone && !phone) return { ok: false, message: "Enter a valid phone number." };
+  if (rawPhone && !phone) fieldErrors.phone = "Enter a valid phone number.";
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
+  }
 
   const supabase = await createClient();
+
+  const { data: current } = await supabase
+    .from("profiles")
+    .select("email")
+    .eq("id", profileId)
+    .eq("estate_id", manager.estate_id)
+    .eq("role", "guard")
+    .maybeSingle();
+
+  if (!current) {
+    return { ok: false, message: "That guard could not be found." };
+  }
+
+  if (newEmail !== current.email.toLowerCase()) {
+    let admin;
+    try {
+      admin = createAdminClient();
+    } catch (err) {
+      return { ok: false, message: friendlyAdminError(err) };
+    }
+
+    const { error: emailError } = await admin.auth.admin.updateUserById(profileId, {
+      email: newEmail,
+      email_confirm: true,
+    });
+
+    if (emailError) {
+      const message = emailError.message.toLowerCase().includes("already")
+        ? "That email is already in use."
+        : "Could not update that email. Please try again.";
+      return { ok: false, fieldErrors: { email: message } };
+    }
+  }
+
   await supabase
     .from("profiles")
-    .update({ full_name: fullName, phone })
+    .update({ full_name: fullName, email: newEmail, phone })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
     .eq("role", "guard");
