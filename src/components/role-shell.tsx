@@ -28,46 +28,50 @@ export function RoleShell({
 
   return (
     <main className="flex flex-1 flex-col bg-bg">
-      <header className="flex items-center justify-between bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-white/10">
-            <BadgeIcon className="h-6 w-6 text-accent" aria-hidden="true" />
+      <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-white/10">
+              <BadgeIcon className="h-6 w-6 text-accent" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs text-white/60">
+                <span className="font-semibold uppercase tracking-wide text-accent">{badge}</span>
+                <span className="italic"> · {harareGreeting()}</span>
+              </p>
+              {/* The name always gets the truncation budget, not the greeting next to it. */}
+              <h1 className="truncate text-lg font-bold leading-tight">{fullName}</h1>
+              <p className="truncate text-sm text-white/70">
+                {estateName}
+                {extra ? ` · ${extra}` : ""}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-accent">{badge}</p>
-            <h1 className="text-xl font-bold italic leading-tight">
-              {harareGreeting()}, {fullName}
-            </h1>
-            <p className="text-sm text-white/70">
-              {estateName}
-              {extra ? ` · ${extra}` : ""}
-            </p>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/settings"
+              aria-label="Settings"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[20px] border border-white/30 text-white active:bg-white/10"
+            >
+              <Settings className="h-4 w-4" aria-hidden="true" />
+            </Link>
+
+            <ConfirmDialog
+              triggerLabel="Sign out"
+              triggerIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
+              triggerClassName="inline-flex h-11 shrink-0 items-center gap-2 rounded-[20px] border border-white/30 px-4 text-sm font-semibold text-white active:bg-white/10"
+              title="Sign out of Vaultex?"
+              description="You'll need to sign in again to continue."
+              confirmLabel="Sign out"
+              confirmVariant="danger"
+              onConfirm={signOut}
+            />
           </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/settings"
-            aria-label="Settings"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[20px] border border-white/30 text-white active:bg-white/10"
-          >
-            <Settings className="h-4 w-4" aria-hidden="true" />
-          </Link>
-
-          <ConfirmDialog
-            triggerLabel="Sign out"
-            triggerIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
-            triggerClassName="inline-flex h-11 items-center gap-2 rounded-[20px] border border-white/30 px-4 text-sm font-semibold text-white active:bg-white/10"
-            title="Sign out of Vaultex?"
-            description="You'll need to sign in again to continue."
-            confirmLabel="Sign out"
-            confirmVariant="danger"
-            onConfirm={signOut}
-          />
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col gap-4 px-6 py-6">{children}</div>
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-6 py-6">{children}</div>
     </main>
   );
 }
