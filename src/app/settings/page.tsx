@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, Lock, User } from "lucide-react";
+import { AlertCircle, ChevronLeft, Lock, User } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { Avatar } from "@/components/avatar";
@@ -33,16 +33,6 @@ export default async function SettingsPage({
       avatarUrl={profile.avatar_url}
     >
       <div className="flex flex-col gap-4">
-        <LinkButton
-          href={`/${profile.role}`}
-          variant="ghost"
-          size="sm"
-          fullWidth={false}
-          icon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
-        >
-          Back
-        </LinkButton>
-
         <h1 className="text-lg font-bold text-navy">Settings</h1>
 
         {error ? (
@@ -133,6 +123,16 @@ export default async function SettingsPage({
             </Button>
           </form>
         </section>
+
+        <LinkButton
+          href={`/${profile.role}`}
+          variant="ghost"
+          size="sm"
+          fullWidth={false}
+          icon={<ChevronLeft className="h-4 w-4" aria-hidden="true" />}
+        >
+          Back
+        </LinkButton>
       </div>
     </RoleShell>
   );

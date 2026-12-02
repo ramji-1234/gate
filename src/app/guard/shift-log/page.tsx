@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AlertCircle, ArrowLeft, Car, Home, Phone } from "lucide-react";
+import { AlertCircle, Car, ChevronLeft, Home, Phone } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { LinkButton } from "@/components/link-button";
@@ -68,16 +68,6 @@ export default async function ShiftLogPage() {
       mustChangePassword={profile.must_change_password}
     >
       <div className="flex flex-col gap-4">
-        <LinkButton
-          href="/guard"
-          variant="ghost"
-          size="sm"
-          fullWidth={false}
-          icon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
-        >
-          Back to gate
-        </LinkButton>
-
         <h1 className="text-lg font-bold text-navy">My shift log</h1>
 
         {!shift ? (
@@ -147,6 +137,16 @@ export default async function ShiftLogPage() {
             )}
           </>
         )}
+
+        <LinkButton
+          href="/guard"
+          variant="ghost"
+          size="sm"
+          fullWidth={false}
+          icon={<ChevronLeft className="h-4 w-4" aria-hidden="true" />}
+        >
+          Back to gate
+        </LinkButton>
       </div>
     </RoleShell>
   );

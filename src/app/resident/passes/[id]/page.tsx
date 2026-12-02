@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
-import { ArrowLeft, Calendar, Car, Home, MessageCircle, Phone, User } from "lucide-react";
+import { Calendar, Car, ChevronLeft, Home, MessageCircle, Phone, User } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PassCodeChip } from "@/components/pass-code-chip";
@@ -73,7 +73,7 @@ export default async function PassCreatedPage({ params }: { params: Promise<{ id
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10"
             aria-label="Back"
           >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
           <div>
             <h1 className="text-xl font-bold">Pass created</h1>

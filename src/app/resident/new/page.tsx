@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, AlertCircle } from "lucide-react";
+import { ChevronLeft, AlertCircle } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { NewPassForm } from "./new-pass-form";
@@ -33,7 +33,7 @@ export default async function NewPassPage({
             className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"
             aria-label="Back"
           >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
           <h1 className="text-xl font-bold">New visitor pass</h1>
         </div>

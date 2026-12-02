@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, Mail } from "lucide-react";
+import { AlertCircle, ChevronLeft, Mail } from "lucide-react";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
 import { requestPasswordReset } from "./actions";
@@ -50,7 +50,7 @@ export default async function ForgotPasswordPage({
             href="/login"
             variant="ghost"
             size="md"
-            icon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
+            icon={<ChevronLeft className="h-4 w-4" aria-hidden="true" />}
           >
             Back to sign in
           </LinkButton>
