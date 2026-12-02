@@ -1,4 +1,4 @@
-# GuardU
+# Vaultex
 
 An estate visitor access system for gated estates in Zimbabwe. Residents create
 a visitor pass and send the visitor a 6-digit code on WhatsApp. At the gate, a
@@ -127,7 +127,7 @@ configured with the same environment variables as `.env.local` above.
 
 A resident signs in, taps **New visitor pass**, fills in the visitor's name,
 WhatsApp number, optional vehicle plate, whether it's a one-visit or
-recurring pass, the date(s), and the arrival window. GuardU then:
+recurring pass, the date(s), and the arrival window. Vaultex then:
 
 1. Generates a random 6-digit code, checked against the estate's other
    active passes so it can never clash.
@@ -207,7 +207,7 @@ plain message explaining that, instead of crashing.
 
 ## Installing on a phone and offline behaviour (milestone 5)
 
-GuardU is a PWA (Progressive Web App): a website that can be "installed"
+Vaultex is a PWA (Progressive Web App): a website that can be "installed"
 on a phone's home screen like a normal app, with its own icon, no
 browser address bar, and a splash screen.
 
@@ -220,7 +220,7 @@ browser address bar, and a splash screen.
 
 If there is no signal at all, opening the app shows a plain "You're
 offline" page instead of a browser error, and a small banner appears
-anywhere in the app while the connection is down. GuardU does not work
+anywhere in the app while the connection is down. Vaultex does not work
 fully offline (checking a code, creating a pass, and the log all need a
 connection to Supabase), so this is just a clear explanation, not an
 offline mode.
@@ -280,8 +280,8 @@ of moving between its tabs:
   signing out, they keep showing as on duty until their next sign-in.
 - **Switching tabs now shows an immediate response.** Tapping Dashboard,
   Log, Residents, Guards or Blocked instantly presses in and, if the next
-  page takes a moment, shows a spinner in that tab and a skeleton in place
-  of the content, instead of appearing to do nothing.
+  page takes a moment, shows a loading indicator in that tab and a
+  skeleton in place of the content, instead of appearing to do nothing.
 - **Log filters now read day-month-year** ("2 Nov 2026") instead of
   whatever format the browser's own date picker happens to show, while
   still using the native date picker underneath. The same fix applies to
@@ -289,6 +289,29 @@ of moving between its tabs:
 - **A time-aware welcome**: every role's header now reads "Good morning",
   "Good afternoon" or "Good evening" (Harare time) followed by the
   person's name, in italics, instead of just stating their name.
+
+## Rebrand to Vaultex, and actually fixing the lag
+
+- **The app is now called Vaultex.** The name, icons (the checkmark mark
+  on a navy background), and the wordmark on the sign-in screen all use
+  the new branding. The GitHub repo and Supabase project keep their
+  original `guardu` names, since renaming those is a separate,
+  infrastructure-level decision.
+- **Loading indicator**: every spinner in the app (buttons, the manager's
+  tab bar, the guard's "Checking...") is now three pulsing dots, the same
+  style Claude Code uses, instead of a spinning ring.
+- **The sign-in button now cycles through a few short status messages**
+  ("Signing in...", "Checking your details...", "Almost there...") while
+  it waits, instead of showing one static label the whole time.
+- **The tab-switching lag had a real, measurable cause, not just a
+  missing animation.** Vercel was running this app's server functions in
+  `iad1` (Virginia, USA), while the database (Supabase) lives in
+  `eu-west-1` (Ireland). Every page sends at least one request to the
+  database, so every navigation was paying for a round trip across the
+  Atlantic, twice over. Measured before the fix: 1.3 to 2.3 seconds per
+  tab switch. The fix is one line in `vercel.json` pinning the app's
+  functions to `dub1` (Dublin), the closest Vercel region to Ireland, so
+  that round trip becomes a same-city hop instead of a transatlantic one.
 
 ## Project status
 

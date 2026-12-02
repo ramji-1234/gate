@@ -2,7 +2,8 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Ban, Loader2, LayoutDashboard, ScrollText, Shield, Users, type LucideIcon } from "lucide-react";
+import { Ban, LayoutDashboard, ScrollText, Shield, Users, type LucideIcon } from "lucide-react";
+import { ThreeDotLoader } from "@/components/three-dot-loader";
 
 const LINKS = [
   { href: "/manager", label: "Dashboard", icon: LayoutDashboard },
@@ -12,16 +13,12 @@ const LINKS = [
   { href: "/manager/blocked", label: "Blocked", icon: Ban },
 ];
 
-// Swaps to a spinner while this link's navigation is pending, so tapping a
-// tab always shows something changed right away instead of appearing to do
-// nothing until the next page is ready.
+// Swaps to the three-dot loader while this link's navigation is pending, so
+// tapping a tab always shows something changed right away instead of
+// appearing to do nothing until the next page is ready.
 function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
   const { pending } = useLinkStatus();
-  return pending ? (
-    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-  ) : (
-    <Icon className="h-4 w-4" aria-hidden="true" />
-  );
+  return pending ? <ThreeDotLoader size="sm" /> : <Icon className="h-4 w-4" aria-hidden="true" />;
 }
 
 export function ManagerNav() {

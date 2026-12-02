@@ -1,8 +1,11 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ThreeDotLoader } from "./three-dot-loader";
+
+const LOADING_MESSAGE_INTERVAL_MS = 1400;
 
 type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "outline" | "ghost";
 type ButtonSize = "sm" | "md" | "lg";
@@ -25,9 +28,11 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Force the loading spinner even outside a <form> (e.g. a manual async onClick). */
+  /** Force the loading state even outside a <form> (e.g. a manual async onClick). */
   loading?: boolean;
   loadingText?: string;
+  /** Cycles through these messages (e.g. ["Signing in...", "Almost there..."]) while loading, instead of a single static loadingText. */
+  loadingMessages?: string[];
   icon?: ReactNode;
   fullWidth?: boolean;
 }
@@ -41,6 +46,7 @@ export function Button({
   size = "md",
   loading,
   loadingText,
+  loadingMessages,
   icon,
   fullWidth = true,
   className = "",
@@ -51,6 +57,19 @@ export function Button({
 }: ButtonProps) {
   const { pending } = useFormStatus();
   const isPending = (type === "submit" && pending) || Boolean(loading);
+  const [messageIndex, setMessageIndex] = useState(0);
+
+  useEffect(() => {
+    if (!isPending || !loadingMessages || loadingMessages.length < 2) {
+      return;
+    }
+    const id = setInterval(() => {
+      setMessageIndex((i) => (i + 1) % loadingMessages.length);
+    }, LOADING_MESSAGE_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, [isPending, loadingMessages]);
+
+  const loadingLabel = loadingMessages && loadingMessages.length > 0 ? loadingMessages[messageIndex] : (loadingText ?? children);
 
   return (
     <button
@@ -61,8 +80,8 @@ export function Button({
     >
       {isPending ? (
         <>
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-          {loadingText ?? children}
+          <ThreeDotLoader />
+          {loadingLabel}
         </>
       ) : (
         <>

@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="guardu-log-${from}-to-${to}.csv"`,
+      "Content-Disposition": `attachment; filename="vaultex-log-${from}-to-${to}.csv"`,
     },
   });
 }

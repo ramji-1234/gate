@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const ELEMENT_ID = "guardu-qr-scanner";
+const ELEMENT_ID = "vaultex-qr-scanner";
 
 export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void; onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);

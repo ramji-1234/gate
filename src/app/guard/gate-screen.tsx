@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, CheckCircle2, Delete, Loader2, Phone, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, Delete, Phone, XCircle } from "lucide-react";
+import { ThreeDotLoader } from "@/components/three-dot-loader";
 import {
   checkCode,
   confirmEntry,
@@ -264,7 +265,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       ) : null}
       {mode === "checking" ? (
         <p className="flex items-center gap-1.5 text-sm font-medium text-navy/60">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <ThreeDotLoader size="sm" />
           Checking...
         </p>
       ) : null}

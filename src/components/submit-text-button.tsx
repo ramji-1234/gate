@@ -1,8 +1,8 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes } from "react";
+import { ThreeDotLoader } from "./three-dot-loader";
 
 // A plain inline text submit button (e.g. "Remove", "Cancel") that shows a
 // small spinner while its parent <form action> is pending, instead of the
@@ -21,7 +21,7 @@ export function SubmitTextButton({
       className={`inline-flex items-center justify-center gap-1 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
       {...props}
     >
-      {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : children}
+      {pending ? <ThreeDotLoader size="sm" /> : children}
     </button>
   );
 }
