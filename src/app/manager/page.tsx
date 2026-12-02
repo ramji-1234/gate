@@ -122,7 +122,7 @@ export default async function ManagerHome() {
           {onDuty.length === 0 ? (
             <p className="text-sm text-navy/60">No guard is currently signed in.</p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-3">
               {onDuty.map((shift, i) => (
                 <li key={i} className="flex items-center justify-between gap-2 text-sm text-navy">
                   <div className="flex items-center gap-2">
@@ -131,18 +131,18 @@ export default async function ManagerHome() {
                       size={28}
                       fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
                     />
-                    <span>
-                      <span className="font-semibold">{shift.guard?.full_name ?? "Unknown guard"}</span>{" "}
-                      <span className="text-navy/60">since {formatHarareClockTime(shift.started_at)}</span>
-                    </span>
+                    <div className="flex flex-col">
+                      <span className="font-semibold">{shift.guard?.full_name ?? "Unknown guard"}</span>
+                      <span className="text-xs text-navy/50">since {formatHarareClockTime(shift.started_at)}</span>
+                    </div>
                   </div>
                   {shift.guard?.phone ? (
                     <a
                       href={`tel:${shift.guard.phone}`}
-                      aria-label={`Call ${shift.guard.full_name}`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent"
+                      className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-accent"
                     >
-                      <Phone className="h-4 w-4" aria-hidden="true" />
+                      <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Call
                     </a>
                   ) : null}
                 </li>
@@ -205,27 +205,6 @@ export default async function ManagerHome() {
                       {visit.guard?.full_name ?? "Unknown guard"} · {formatHarareClockTime(visit.time_in)}
                     </span>
                   </div>
-                  {visit.pass?.resident ? (
-                    <div className="flex items-center justify-end gap-1.5 self-end text-xs font-medium text-navy/50">
-                      <span>Created by</span>
-                      <Avatar
-                        src={visit.pass.resident.avatar_url}
-                        size={16}
-                        fallback={<User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                      />
-                      <span>{visit.pass.resident.full_name}</span>
-                    </div>
-                  ) : visit.approved_by ? (
-                    <div className="flex items-center justify-end gap-1.5 self-end text-xs font-medium text-navy/50">
-                      <span>Manual entry · approved by</span>
-                      <Avatar
-                        src={visit.approved_by.avatar_url}
-                        size={16}
-                        fallback={<User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                      />
-                      <span>{visit.approved_by.full_name}</span>
-                    </div>
-                  ) : null}
                 </div>
                 <span
                   className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${

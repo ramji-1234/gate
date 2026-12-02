@@ -1,4 +1,4 @@
-import { AlertCircle, Car, Download, Hash, Home, Phone, Search, ShieldCheck, User } from "lucide-react";
+import { AlertCircle, Car, Download, Hash, Home, Phone, Search, ShieldCheck } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
@@ -112,27 +112,6 @@ export default async function LogPage({
                       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {reasonLabel(row.reason)}
                     </p>
-                  ) : null}
-                  {row.pass?.resident ? (
-                    <div className="flex items-center justify-end gap-1.5 self-end text-xs font-medium text-navy/50">
-                      <span>Created by</span>
-                      <Avatar
-                        src={row.pass.resident.avatar_url}
-                        size={16}
-                        fallback={<User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                      />
-                      <span>{row.pass.resident.full_name}</span>
-                    </div>
-                  ) : row.approved_by ? (
-                    <div className="flex items-center justify-end gap-1.5 self-end text-xs font-medium text-navy/50">
-                      <span>Manual entry · approved by</span>
-                      <Avatar
-                        src={row.approved_by.avatar_url}
-                        size={16}
-                        fallback={<User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                      />
-                      <span>{row.approved_by.full_name}</span>
-                    </div>
                   ) : null}
                 </div>
                 <span
