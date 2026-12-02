@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { AlertCircle, Lock, Mail } from "lucide-react";
+import { cookies } from "next/headers";
+import { AlertCircle, Building2, Lock, Mail } from "lucide-react";
 import { signIn } from "./actions";
 import { Button } from "@/components/button";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function LoginPage({
   searchParams,
@@ -9,6 +11,16 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+
+  const supabase = await createClient();
+  const { data: estates } = await supabase.from("estates").select("id, name").order("name");
+  const estateList = estates ?? [];
+
+  const cookieStore = await cookies();
+  const rememberedEstateId = cookieStore.get("selected_estate")?.value;
+  const defaultEstateId = estateList.some((e) => e.id === rememberedEstateId)
+    ? rememberedEstateId
+    : (estateList[0]?.id ?? "");
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center bg-bg px-6 py-12">
@@ -27,6 +39,27 @@ export default async function LoginPage({
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               {error}
             </p>
+          ) : null}
+
+          {estateList.length > 0 ? (
+            <label className="flex flex-col gap-1">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
+                <Building2 className="h-4 w-4 text-navy/50" aria-hidden="true" />
+                Estate
+              </span>
+              <select
+                name="estate_id"
+                required
+                defaultValue={defaultEstateId}
+                className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+              >
+                {estateList.map((estate) => (
+                  <option key={estate.id} value={estate.id}>
+                    {estate.name}
+                  </option>
+                ))}
+              </select>
+            </label>
           ) : null}
 
           <label className="flex flex-col gap-1">

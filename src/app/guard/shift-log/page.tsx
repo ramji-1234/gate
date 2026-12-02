@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AlertCircle, ArrowLeft, Car, Home } from "lucide-react";
+import { AlertCircle, ArrowLeft, Car, Home, Phone } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { LinkButton } from "@/components/link-button";
@@ -13,9 +13,12 @@ type ShiftLogRow = {
   reason: string | null;
   time_in: string;
   visitor_name: string | null;
+  visitor_phone: string | null;
   vehicle_plate: string | null;
   house: { label: string } | null;
-  pass: { visitor_name: string; vehicle_plate: string | null; house: { label: string } | null } | null;
+  pass:
+    | { visitor_name: string; visitor_phone: string | null; vehicle_plate: string | null; house: { label: string } | null }
+    | null;
 };
 
 function reasonLabel(reason: string | null): string {
@@ -43,7 +46,7 @@ export default async function ShiftLogPage() {
     let query = supabase
       .from("entry_log")
       .select(
-        "id, result, reason, time_in, visitor_name, vehicle_plate, house:houses(label), pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label))",
+        "id, result, reason, time_in, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(visitor_name, visitor_phone, vehicle_plate, house:houses(label))",
       )
       .eq("estate_id", profile.estate_id)
       .eq("guard_id", profile.id)
@@ -110,6 +113,12 @@ export default async function ShiftLogPage() {
                           <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           {row.pass?.house?.label ?? row.house?.label ?? "No house"}
                         </p>
+                        {(row.pass?.visitor_phone ?? row.visitor_phone) ? (
+                          <p className="flex items-center gap-1.5 text-sm text-navy/60">
+                            <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            {row.pass?.visitor_phone ?? row.visitor_phone}
+                          </p>
+                        ) : null}
                         {(row.pass?.vehicle_plate ?? row.vehicle_plate) ? (
                           <p className="flex items-center gap-1.5 text-sm text-navy/60">
                             <Car className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

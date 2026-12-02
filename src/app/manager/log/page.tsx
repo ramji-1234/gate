@@ -1,4 +1,4 @@
-import { AlertCircle, Car, Download, Hash, Home, Search, ShieldCheck, User } from "lucide-react";
+import { AlertCircle, Car, Download, Hash, Home, Phone, Search, ShieldCheck, User } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
@@ -95,6 +95,12 @@ export default async function LogPage({
                     <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {row.pass?.house?.label ?? row.house?.label ?? "No house"}
                   </p>
+                  {(row.pass?.visitor_phone ?? row.visitor_phone) ? (
+                    <p className="flex items-center gap-1.5 text-sm text-navy/60">
+                      <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {row.pass?.visitor_phone ?? row.visitor_phone}
+                    </p>
+                  ) : null}
                   {(row.pass?.vehicle_plate ?? row.vehicle_plate) ? (
                     <p className="flex items-center gap-1.5 text-sm text-navy/60">
                       <Car className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

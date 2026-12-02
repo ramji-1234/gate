@@ -56,7 +56,13 @@ export async function createPerson(estateId: string, input: CreatePersonInput): 
   });
 
   if (createError || !created.user) {
-    return { ok: false, message: createError?.message ?? "Could not create the account." };
+    // One email can only ever belong to one account - whichever house or
+    // estate it was registered to first. A second attempt with the same
+    // email is rejected here rather than merging or moving the account.
+    const message = createError?.message?.toLowerCase().includes("already")
+      ? "That email already has an account. Each person can only belong to one house and one estate."
+      : (createError?.message ?? "Could not create the account.");
+    return { ok: false, message };
   }
 
   const { error: profileError } = await admin.from("profiles").insert({

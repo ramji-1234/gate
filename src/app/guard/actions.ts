@@ -5,6 +5,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { evaluatePassValidity, isVisitorBlocked, type GateReason } from "@/lib/gate-check";
 import { harareIsoDow, harareNowTime, harareToday, type PassWindow } from "@/lib/time";
+import { normalizePhone } from "@/lib/phone";
 
 type PassDetails = {
   id: string;
@@ -216,6 +217,7 @@ export async function logManualEntry(input: {
   houseId: string;
   approvedByProfileId: string;
   visitorName: string;
+  visitorPhone: string;
   vehiclePlate: string;
   decision: "allow" | "deny";
 }): Promise<ManualEntryResult> {
@@ -223,6 +225,12 @@ export async function logManualEntry(input: {
   const visitorName = input.visitorName.trim();
   if (!visitorName) {
     return { ok: false, message: "Enter the visitor's name." };
+  }
+
+  const rawPhone = input.visitorPhone.trim();
+  const visitorPhone = rawPhone ? normalizePhone(rawPhone) : null;
+  if (rawPhone && !visitorPhone) {
+    return { ok: false, message: "Enter a valid phone number, or leave it blank." };
   }
 
   const supabase = await createClient();
@@ -254,6 +262,7 @@ export async function logManualEntry(input: {
     house_id: input.houseId,
     approved_by: input.approvedByProfileId,
     visitor_name: visitorName,
+    visitor_phone: visitorPhone,
     vehicle_plate: input.vehiclePlate.trim() || null,
     result: input.decision === "allow" ? "allowed" : "denied",
     reason: input.decision === "deny" ? "Denied by guard (resident approved, manual entry)" : null,

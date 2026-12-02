@@ -38,7 +38,9 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     ? houses.filter((h) => h.label.toLowerCase().includes(houseQuery.trim().toLowerCase()))
     : houses;
   const [approvingContact, setApprovingContact] = useState<HouseContact | null>(null);
+  const [choosingApprover, setChoosingApprover] = useState(false);
   const [manualVisitorName, setManualVisitorName] = useState("");
+  const [manualVisitorPhone, setManualVisitorPhone] = useState("");
   const [manualVehiclePlate, setManualVehiclePlate] = useState("");
   const [manualSubmitting, setManualSubmitting] = useState(false);
   const [manualError, setManualError] = useState<string | null>(null);
@@ -109,7 +111,9 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
   function startManualEntry(contact: HouseContact) {
     setApprovingContact(contact);
+    setChoosingApprover(false);
     setManualVisitorName("");
+    setManualVisitorPhone("");
     setManualVehiclePlate("");
     setManualError(null);
   }
@@ -127,6 +131,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       houseId: selectedHouseId,
       approvedByProfileId: approvingContact.id,
       visitorName: name,
+      visitorPhone: manualVisitorPhone,
       vehiclePlate: manualVehiclePlate,
       decision,
     });
@@ -169,6 +174,16 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
               type="text"
               value={manualVisitorName}
               onChange={(e) => setManualVisitorName(e.target.value)}
+              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-navy">Visitor&apos;s phone (optional)</span>
+            <input
+              type="text"
+              value={manualVisitorPhone}
+              onChange={(e) => setManualVisitorPhone(e.target.value)}
+              placeholder="077 123 4567"
               className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy"
             />
           </label>
@@ -279,33 +294,64 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                   ) : (
                     <p className="text-sm text-navy/50">No phone number on file.</p>
                   )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    icon={<PhoneCall className="h-4 w-4" aria-hidden="true" />}
-                    onClick={() => startManualEntry(c)}
-                  >
-                    They approved by phone, log entry
-                  </Button>
                 </li>
               ))}
             </ul>
           )
         ) : null}
 
-        <Button
-          variant="primary"
-          size="lg"
-          className="mt-auto"
-          onClick={() => {
-            setSelectedHouseId("");
-            setHouseQuery("");
-            setContacts(null);
-            setMode("keypad");
-          }}
-        >
-          Got the code, enter it now
-        </Button>
+        {choosingApprover && contacts && contacts.length > 1 ? (
+          <div className="mt-auto flex flex-col gap-2 rounded-[20px] bg-white p-4 shadow-sm">
+            <p className="text-sm font-semibold text-navy">Who approved by phone?</p>
+            <ul className="flex flex-col gap-2">
+              {contacts.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    className="w-full rounded-[16px] border border-navy/15 px-4 py-3 text-left text-base text-navy active:bg-navy/5"
+                    onClick={() => startManualEntry(c)}
+                  >
+                    {c.full_name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <Button variant="ghost" size="md" onClick={() => setChoosingApprover(false)}>
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-auto flex flex-col gap-3">
+            {contacts && contacts.length > 0 ? (
+              <Button
+                variant="outline"
+                size="lg"
+                icon={<PhoneCall className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => {
+                  if (contacts.length === 1) {
+                    startManualEntry(contacts[0]);
+                  } else {
+                    setChoosingApprover(true);
+                  }
+                }}
+              >
+                They approved by phone, log entry
+              </Button>
+            ) : null}
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => {
+                setSelectedHouseId("");
+                setHouseQuery("");
+                setContacts(null);
+                setMode("keypad");
+              }}
+            >
+              Got the code, enter it now
+            </Button>
+          </div>
+        )}
       </div>
     );
   }

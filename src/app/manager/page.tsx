@@ -22,12 +22,14 @@ type VisitRow = {
   reason: string | null;
   time_in: string;
   visitor_name: string | null;
+  visitor_phone: string | null;
   vehicle_plate: string | null;
   house: { label: string } | null;
   approved_by: { full_name: string; avatar_url: string | null } | null;
   pass:
     | {
         visitor_name: string;
+        visitor_phone: string | null;
         vehicle_plate: string | null;
         house: { label: string } | null;
         resident: { full_name: string; avatar_url: string | null } | null;
@@ -49,7 +51,7 @@ export default async function ManagerHome() {
     supabase
       .from("entry_log")
       .select(
-        "id, result, reason, time_in, visitor_name, vehicle_plate, house:houses(label), approved_by:profiles!entry_log_approved_by_fkey(full_name, avatar_url), pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label), resident:profiles(full_name, avatar_url)), guard:profiles!entry_log_guard_id_fkey(full_name, avatar_url)",
+        "id, result, reason, time_in, visitor_name, visitor_phone, vehicle_plate, house:houses(label), approved_by:profiles!entry_log_approved_by_fkey(full_name, avatar_url), pass:visitor_passes(visitor_name, visitor_phone, vehicle_plate, house:houses(label), resident:profiles(full_name, avatar_url)), guard:profiles!entry_log_guard_id_fkey(full_name, avatar_url)",
       )
       .eq("estate_id", profile.estate_id)
       .gte("time_in", chartRangeStart)
@@ -197,6 +199,12 @@ export default async function ManagerHome() {
                     <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {visit.pass?.house?.label ?? visit.house?.label ?? "No house"}
                   </p>
+                  {(visit.pass?.visitor_phone ?? visit.visitor_phone) ? (
+                    <p className="flex items-center gap-1.5 text-sm text-navy/60">
+                      <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {visit.pass?.visitor_phone ?? visit.visitor_phone}
+                    </p>
+                  ) : null}
                   {(visit.pass?.vehicle_plate ?? visit.vehicle_plate) ? (
                     <p className="flex items-center gap-1.5 text-sm text-navy/60">
                       <Car className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

@@ -1,13 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { withToast } from "@/lib/toast-redirect";
 import { closeGuardShift, openGuardShift } from "@/lib/shifts";
 
+const SELECTED_ESTATE_COOKIE = "selected_estate";
+
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const estateId = String(formData.get("estate_id") ?? "");
 
   if (!email || !password) {
     redirect("/login?error=Please enter your email and password");
@@ -28,12 +32,27 @@ export async function signIn(formData: FormData) {
       .select("role, estate_id")
       .eq("id", userData.user.id)
       .maybeSingle();
+
+    if (profile && estateId && profile.estate_id !== estateId) {
+      await supabase.auth.signOut();
+      redirect(`/login?error=${encodeURIComponent("That account isn't part of the estate you selected.")}`);
+    }
+
     if (profile) {
       role = profile.role;
       if (profile.role === "guard") {
         await openGuardShift(profile.estate_id, userData.user.id);
       }
     }
+  }
+
+  if (estateId) {
+    const cookieStore = await cookies();
+    cookieStore.set(SELECTED_ESTATE_COOKIE, estateId, {
+      maxAge: 60 * 60 * 24 * 365,
+      path: "/",
+      sameSite: "lax",
+    });
   }
 
   // Redirect straight to the role's home page (not "/", which would

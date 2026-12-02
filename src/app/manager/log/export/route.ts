@@ -24,12 +24,13 @@ export async function GET(request: NextRequest) {
   const rows = await fetchLogRows(profile.estate_id, from, to, q);
 
   const csv = toCsv(
-    ["Date and time (Harare)", "Result", "Reason", "Visitor", "House", "Plate", "Code", "Guard"],
+    ["Date and time (Harare)", "Result", "Reason", "Visitor", "Visitor phone", "House", "Plate", "Code", "Guard"],
     rows.map((row) => [
       formatHarareDateTime(row.time_in),
       row.result,
       reasonLabel(row.reason),
       row.pass?.visitor_name ?? row.visitor_name ?? "",
+      row.pass?.visitor_phone ?? row.visitor_phone ?? "",
       row.pass?.house?.label ?? row.house?.label ?? "",
       row.pass?.vehicle_plate ?? row.vehicle_plate ?? "",
       row.pass?.code ?? "",
