@@ -78,41 +78,43 @@ export default async function ManagerHome() {
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-3">
-        <div className="flex flex-col items-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
-          <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />
-          <p className="text-2xl font-bold text-success">{allowedCount}</p>
-          <p className="text-xs text-navy/60">Let in today</p>
+      <div className="flex flex-col gap-4 lg:flex-row">
+        <div className="grid grid-cols-3 gap-3 lg:flex-[2]">
+          <div className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
+            <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />
+            <p className="text-2xl font-bold text-success">{allowedCount}</p>
+            <p className="text-xs text-navy/60">Let in today</p>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
+            <XCircle className="h-6 w-6 text-danger" aria-hidden="true" />
+            <p className="text-2xl font-bold text-danger">{deniedCount}</p>
+            <p className="text-xs text-navy/60">Denied today</p>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
+            <ClipboardList className="h-6 w-6 text-accent" aria-hidden="true" />
+            <p className="text-2xl font-bold text-navy">{todaysVisits.length}</p>
+            <p className="text-xs text-navy/60">Total today</p>
+          </div>
         </div>
-        <div className="flex flex-col items-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
-          <XCircle className="h-6 w-6 text-danger" aria-hidden="true" />
-          <p className="text-2xl font-bold text-danger">{deniedCount}</p>
-          <p className="text-xs text-navy/60">Denied today</p>
-        </div>
-        <div className="flex flex-col items-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
-          <ClipboardList className="h-6 w-6 text-accent" aria-hidden="true" />
-          <p className="text-2xl font-bold text-navy">{todaysVisits.length}</p>
-          <p className="text-xs text-navy/60">Total today</p>
-        </div>
-      </div>
 
-      <div className="rounded-[20px] bg-white p-4 shadow-sm">
-        <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-navy">
-          <ShieldCheck className="h-4 w-4 text-navy/50" aria-hidden="true" />
-          On duty right now
-        </h2>
-        {onDuty.length === 0 ? (
-          <p className="text-sm text-navy/60">No guard is currently signed in.</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {onDuty.map((shift, i) => (
-              <li key={i} className="text-sm text-navy">
-                <span className="font-semibold">{shift.guard?.full_name ?? "Unknown guard"}</span>{" "}
-                <span className="text-navy/60">since {formatHarareClockTime(shift.started_at)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="rounded-[20px] bg-white p-4 shadow-sm lg:flex-1">
+          <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-navy">
+            <ShieldCheck className="h-4 w-4 text-navy/50" aria-hidden="true" />
+            On duty right now
+          </h2>
+          {onDuty.length === 0 ? (
+            <p className="text-sm text-navy/60">No guard is currently signed in.</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {onDuty.map((shift, i) => (
+                <li key={i} className="text-sm text-navy">
+                  <span className="font-semibold">{shift.guard?.full_name ?? "Unknown guard"}</span>{" "}
+                  <span className="text-navy/60">since {formatHarareClockTime(shift.started_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="rounded-[20px] bg-white p-4 shadow-sm">
@@ -134,7 +136,7 @@ export default async function ManagerHome() {
           <p className="text-base font-semibold text-navy">No visits yet today.</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {visitsToShow.map((visit) => (
             <li key={visit.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">

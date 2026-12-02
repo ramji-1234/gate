@@ -29,7 +29,7 @@ export function RoleShell({
   return (
     <main className="flex flex-1 flex-col bg-bg">
       <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-white/10">
               <BadgeIcon className="h-6 w-6 text-accent" aria-hidden="true" />
@@ -71,7 +71,7 @@ export function RoleShell({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-6 py-6">{children}</div>
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-6 py-6">{children}</div>
     </main>
   );
 }

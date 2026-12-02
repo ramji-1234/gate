@@ -179,7 +179,7 @@ export function ResidentPassList({
           {activeNow.length > 0 ? (
             <section className="flex flex-col gap-3">
               <h2 className="text-sm font-bold uppercase tracking-wide text-success">Happening now</h2>
-              <ul className="flex flex-col gap-3">
+              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {activeNow.map((pass) => (
                   <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
                 ))}
@@ -190,7 +190,7 @@ export function ResidentPassList({
           {upcoming.length > 0 ? (
             <section className="flex flex-col gap-3">
               <h2 className="text-sm font-bold uppercase tracking-wide text-accent">Upcoming</h2>
-              <ul className="flex flex-col gap-3">
+              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {upcoming.map((pass) => (
                   <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
                 ))}
@@ -201,7 +201,7 @@ export function ResidentPassList({
           {past.length > 0 ? (
             <section className="flex flex-col gap-3">
               <h2 className="text-sm font-bold uppercase tracking-wide text-navy/40">Past</h2>
-              <ul className="flex flex-col gap-3">
+              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {past.map((pass) => (
                   <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
                 ))}
@@ -214,7 +214,7 @@ export function ResidentPassList({
           <p className="text-base font-semibold text-navy">No passes match this search.</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {filtered.map((pass) => (
             <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
           ))}

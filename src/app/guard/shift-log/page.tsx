@@ -84,7 +84,7 @@ export default async function ShiftLogPage() {
                 <p className="text-base font-semibold text-navy">No codes checked yet this shift.</p>
               </div>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {rows.map((row) => (
                   <li key={row.id} className="rounded-[20px] bg-white p-4 shadow-sm">
                     <div className="flex items-start justify-between gap-3">

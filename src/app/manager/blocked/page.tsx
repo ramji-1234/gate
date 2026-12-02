@@ -42,7 +42,7 @@ export default async function BlockedPage({
           Enter a name, a vehicle plate, or both. A visitor is blocked at the gate if either matches,
           even with a valid code.
         </p>
-        <form action={addBlocked} className="flex flex-col gap-3">
+        <form action={addBlocked} className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Visitor name</span>
             <input name="visitor_name" className={inputClass} />
@@ -55,7 +55,12 @@ export default async function BlockedPage({
             <span className="text-sm font-semibold text-navy">Reason (optional)</span>
             <input name="reason" className={inputClass} />
           </label>
-          <Button type="submit" variant="danger" icon={<Ban className="h-5 w-5" aria-hidden="true" />}>
+          <Button
+            type="submit"
+            variant="danger"
+            icon={<Ban className="h-5 w-5" aria-hidden="true" />}
+            className="lg:col-span-3"
+          >
             Block
           </Button>
         </form>
@@ -65,7 +70,7 @@ export default async function BlockedPage({
       {blockedList.length === 0 ? (
         <p className="text-sm text-navy/60">No one is blocked.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {blockedList.map((entry) => (
             <li key={entry.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">

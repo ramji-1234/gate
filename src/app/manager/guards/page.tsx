@@ -44,7 +44,7 @@ export default async function GuardsPage({
           <UserPlus className="h-5 w-5 text-navy/50" aria-hidden="true" />
           Add a guard
         </h2>
-        <form action={addGuard} className="flex flex-col gap-3">
+        <form action={addGuard} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Name</span>
             <input name="full_name" required className={inputClass} />
@@ -61,7 +61,7 @@ export default async function GuardsPage({
             <span className="text-sm font-semibold text-navy">Phone (optional)</span>
             <input name="phone" placeholder="077 123 4567" className={inputClass} />
           </label>
-          <Button type="submit" loadingText="Adding guard...">
+          <Button type="submit" loadingText="Adding guard..." className="lg:col-span-2">
             Add guard
           </Button>
         </form>
@@ -74,7 +74,7 @@ export default async function GuardsPage({
       {guardList.length === 0 ? (
         <p className="text-sm text-navy/60">No guards yet.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {guardList.map((guard) => (
             <GuardRow key={guard.id} guard={guard} onDutySince={onDutySince.get(guard.id)} />
           ))}

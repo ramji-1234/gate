@@ -15,7 +15,7 @@ export default async function LoginPage({
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" width={64} height={64} className="mb-4 rounded-[20px]" />
+          <img src="/icons/icon-192.png" alt="" width={64} height={64} className="mb-4" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/wordmark.png" alt="Vaultex" width={220} height={82} className="mb-2" />
           <p className="mt-2 text-base text-navy/70">Sign in to manage estate visitor access.</p>

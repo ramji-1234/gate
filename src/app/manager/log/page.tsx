@@ -33,20 +33,20 @@ export default async function LogPage({
   return (
     <>
       <form className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-        <div className="flex gap-3">
-          <label className="flex flex-1 flex-col gap-1">
+        <div className="flex flex-col gap-3 lg:flex-row">
+          <label className="flex flex-col gap-1 lg:w-44 lg:shrink-0">
             <span className="text-sm font-semibold text-navy">From</span>
             <DateField name="from" defaultValue={from} />
           </label>
-          <label className="flex flex-1 flex-col gap-1">
+          <label className="flex flex-col gap-1 lg:w-44 lg:shrink-0">
             <span className="text-sm font-semibold text-navy">To</span>
             <DateField name="to" defaultValue={to} />
           </label>
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-sm font-semibold text-navy">Search (name, house, code or guard)</span>
+            <input type="text" name="q" defaultValue={q} className={inputClass} />
+          </label>
         </div>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-navy">Search (name, house, code or guard)</span>
-          <input type="text" name="q" defaultValue={q} className={inputClass} />
-        </label>
         <div className="flex gap-3">
           <Button type="submit" icon={<Search className="h-5 w-5" aria-hidden="true" />}>
             Filter
@@ -66,7 +66,7 @@ export default async function LogPage({
           <p className="text-base font-semibold text-navy">No visits match this search.</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {rows.map((row) => (
             <li key={row.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
