@@ -54,6 +54,15 @@ export function harareNowTime(): string {
   }).format(new Date());
 }
 
+// The UTC instants a given Harare calendar day starts and ends at, as
+// ISO strings ready to use in a `time_in >= start and time_in < end` query.
+// Harare's offset (+02:00) never changes, so this is a plain, safe add.
+export function harareDayRangeUtc(dateIso: string): { start: string; end: string } {
+  const start = new Date(`${dateIso}T00:00:00+02:00`);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
 export type PassWindow = {
   pass_type: "one_visit" | "recurring";
   valid_from: string;

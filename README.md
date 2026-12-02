@@ -5,10 +5,12 @@ a visitor pass and send the visitor a 6-digit code on WhatsApp. At the gate, a
 guard types the code (or scans a QR code) and the app says if it is valid. The
 estate manager sees a log of every visit.
 
-This is version 1, being built in small milestones. **Milestones 1 to 3**
+This is version 1, being built in small milestones. **Milestones 1 to 4**
 are done: project setup, the database tables, login, the three roles, the
 resident flow for creating a visitor pass (code, QR code, WhatsApp
-message), and the guard flow for checking a code at the gate.
+message), the guard flow for checking a code at the gate, and the
+manager's dashboard, visit log, resident/guard management and blocked
+list.
 
 ## Jargon, explained once
 
@@ -55,13 +57,17 @@ You need [Node.js](https://nodejs.org) 20 or newer installed.
    npm install
    ```
 
-2. Copy `.env.example` to `.env.local` and fill in the two values from your
+2. Copy `.env.example` to `.env.local` and fill in the values from your
    Supabase project (**Settings > Data API** for the URL, **Settings > API
-   Keys** for the publishable key):
+   Keys** for the publishable key and, under "Secret keys", the
+   `service_role` key):
 
    ```bash
    cp .env.example .env.local
    ```
+
+   The service role key is only needed for the manager's "add a resident"
+   and "add a guard" features; everything else works without it.
 
 3. Start the app:
 
@@ -84,7 +90,9 @@ You need [Node.js](https://nodejs.org) 20 or newer installed.
    estate and test accounts.
 4. Go to **Settings > Data API** and copy the **Project URL**.
 5. Go to **Settings > API Keys** and copy the **publishable key** (it starts
-   with `sb_publishable_`).
+   with `sb_publishable_`) and, under "Secret keys", the **service_role**
+   key. Keep the service role key private: it bypasses every security rule
+   in the database.
 6. Put both values into `.env.local` as shown in `.env.example`.
 
 ## Running the tests
@@ -101,9 +109,10 @@ exact ID.
 ## Project layout
 
 ```
-src/app/            Pages (login, and one home page per role for now)
-src/lib/supabase/    Supabase client setup (browser, server, session refresh)
+src/app/             Pages, grouped by role (login, resident/, guard/, manager/)
+src/lib/supabase/    Supabase client setup (browser, server, admin, session refresh)
 src/lib/auth.ts       Helper that loads the signed-in person's role and estate
+src/lib/manager-people.ts  Shared add/remove-account logic for residents and guards
 src/components/      Shared UI pieces
 supabase/migrations/ Database schema, in the order it was built
 supabase/seed.sql    Demo estate and test accounts
@@ -172,8 +181,31 @@ recurring on the wrong day, blocked, rate limited) live in
 code so each rule has its own unit test in `tests/gate-check.test.ts` and
 `tests/blocked.test.ts`.
 
+## Manager dashboard (milestone 4)
+
+A manager signs in to a dashboard showing today's visits (how many let in,
+how many denied), with tabs along the top for:
+
+- **Log**: every visit ever logged, filterable by date range and a free
+  text search (name, house, code or guard), with a **Download CSV**
+  button for the filtered results.
+- **Residents**: manage houses (add, remove) and residents (add, edit
+  name/phone/house, remove).
+- **Guards**: add, edit, and remove guard accounts.
+- **Blocked**: block a visitor by name or vehicle plate (or both), with an
+  optional reason, and unblock them later.
+
+Adding a resident or guard creates them a real login (email and an
+initial password the manager sets), using Supabase's admin API through a
+service-role key that only ever runs on the server, never in the
+browser. Removing one deletes their login entirely. Editing a person's
+own details (not adding or removing them) uses the normal, RLS-protected
+connection instead, since no login needs to be created or deleted for
+that.
+
+If the service role key is not set, adding or removing a person shows a
+plain message explaining that, instead of crashing.
+
 ## What's next
 
-- **Milestone 4**: the manager's dashboard (log, residents, guards, blocked
-  list, CSV export).
 - **Milestone 5**: install as a phone app, offline message, polish, deploy.

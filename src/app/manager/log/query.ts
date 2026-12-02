@@ -1,0 +1,41 @@
+import { createClient } from "@/lib/supabase/server";
+import { harareDayRangeUtc } from "@/lib/time";
+
+export type LogRow = {
+  id: string;
+  result: "allowed" | "denied";
+  reason: string | null;
+  time_in: string;
+  pass: { code: string; visitor_name: string; vehicle_plate: string | null; house: { label: string } | null } | null;
+  guard: { full_name: string } | null;
+};
+
+export async function fetchLogRows(estateId: string, from: string, to: string, q: string): Promise<LogRow[]> {
+  const supabase = await createClient();
+  const { start } = harareDayRangeUtc(from);
+  const { end } = harareDayRangeUtc(to);
+
+  const { data } = await supabase
+    .from("entry_log")
+    .select(
+      "id, result, reason, time_in, pass:visitor_passes(code, visitor_name, vehicle_plate, house:houses(label)), guard:profiles(full_name)",
+    )
+    .eq("estate_id", estateId)
+    .gte("time_in", start)
+    .lt("time_in", end)
+    .order("time_in", { ascending: false })
+    .limit(1000);
+
+  const rows = (data ?? []) as unknown as LogRow[];
+
+  const needle = q.trim().toLowerCase();
+  if (!needle) return rows;
+
+  return rows.filter(
+    (row) =>
+      row.pass?.visitor_name.toLowerCase().includes(needle) ||
+      row.pass?.house?.label.toLowerCase().includes(needle) ||
+      row.pass?.code.toLowerCase().includes(needle) ||
+      row.guard?.full_name.toLowerCase().includes(needle),
+  );
+}

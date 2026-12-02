@@ -1,0 +1,77 @@
+import { redirect } from "next/navigation";
+import { requireProfile } from "@/lib/auth";
+import { RoleShell } from "@/components/role-shell";
+import { createClient } from "@/lib/supabase/server";
+import { ManagerNav } from "../manager-nav";
+import { addGuard } from "./actions";
+import { GuardRow } from "./guard-row";
+
+const inputClass = "h-12 rounded-xl border border-navy/15 bg-white px-3 text-base text-navy";
+
+export default async function GuardsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { profile, estateName } = await requireProfile();
+  if (profile.role !== "manager") {
+    redirect(`/${profile.role}`);
+  }
+
+  const { error } = await searchParams;
+  const supabase = await createClient();
+  const { data: guards } = await supabase
+    .from("profiles")
+    .select("id, full_name, email, phone")
+    .eq("estate_id", profile.estate_id)
+    .eq("role", "guard")
+    .order("full_name");
+
+  const guardList = guards ?? [];
+
+  return (
+    <RoleShell badge="Manager" fullName={profile.full_name} estateName={estateName}>
+      <ManagerNav />
+
+      {error ? (
+        <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{error}</p>
+      ) : null}
+
+      <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
+        <h2 className="text-lg font-bold text-navy">Add a guard</h2>
+        <form action={addGuard} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-navy">Name</span>
+            <input name="full_name" required className={inputClass} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-navy">Email (their login)</span>
+            <input name="email" type="email" required className={inputClass} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-navy">Initial password</span>
+            <input name="password" type="text" minLength={8} required className={inputClass} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-navy">Phone (optional)</span>
+            <input name="phone" placeholder="077 123 4567" className={inputClass} />
+          </label>
+          <button type="submit" className="h-12 rounded-xl bg-accent text-base font-semibold text-white">
+            Add guard
+          </button>
+        </form>
+      </section>
+
+      <h2 className="text-lg font-bold text-navy">Guards</h2>
+      {guardList.length === 0 ? (
+        <p className="text-sm text-navy/60">No guards yet.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {guardList.map((guard) => (
+            <GuardRow key={guard.id} guard={guard} />
+          ))}
+        </ul>
+      )}
+    </RoleShell>
+  );
+}

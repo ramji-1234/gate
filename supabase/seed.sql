@@ -67,14 +67,15 @@ begin
     )
     on conflict (provider, provider_id) do nothing;
 
-    insert into public.profiles (id, estate_id, house_id, role, full_name, phone)
+    insert into public.profiles (id, estate_id, house_id, role, full_name, phone, email)
     values (
       (person->>'id')::uuid,
       '11111111-1111-1111-1111-111111111111',
       (person->>'house_id')::uuid,
       person->>'role',
       person->>'full_name',
-      person->>'phone'
+      person->>'phone',
+      person->>'email'
     )
     on conflict (id) do nothing;
   end loop;
@@ -117,7 +118,7 @@ begin
   )
   on conflict (provider, provider_id) do nothing;
 
-  insert into public.profiles (id, estate_id, house_id, role, full_name, phone)
-  values (outsider_id, '99999999-1111-1111-1111-111111111111', null, 'manager', 'Outsider Manager', '+263770000000')
+  insert into public.profiles (id, estate_id, house_id, role, full_name, phone, email)
+  values (outsider_id, '99999999-1111-1111-1111-111111111111', null, 'manager', 'Outsider Manager', '+263770000000', outsider_email)
   on conflict (id) do nothing;
 end $$;
