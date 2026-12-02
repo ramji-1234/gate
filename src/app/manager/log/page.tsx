@@ -1,8 +1,9 @@
-import { AlertCircle, Car, Download, Hash, Home, Search, ShieldCheck } from "lucide-react";
+import { AlertCircle, Car, Download, Hash, Home, Search, ShieldCheck, User } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
 import { DateField } from "@/components/date-field";
+import { Avatar } from "@/components/avatar";
 import { fetchLogRows } from "./query";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
 import { formatHarareDateTime, harareDaysAgo, harareToday } from "@/lib/time";
@@ -71,7 +72,19 @@ export default async function LogPage({
             <li key={row.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
-                  <p className="text-base font-semibold text-navy">{row.pass?.visitor_name ?? "Unknown code"}</p>
+                  <div className="flex items-center gap-2">
+                    <Avatar
+                      src={row.pass?.resident?.avatar_url}
+                      size={28}
+                      fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
+                    />
+                    <div>
+                      <p className="text-base font-semibold text-navy">{row.pass?.visitor_name ?? "Unknown code"}</p>
+                      {row.pass?.resident ? (
+                        <p className="text-xs text-navy/50">Created by {row.pass.resident.full_name}</p>
+                      ) : null}
+                    </div>
+                  </div>
                   <p className="flex items-center gap-1.5 text-sm text-navy/60">
                     <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {row.pass?.house?.label ?? "No house"}
@@ -89,7 +102,11 @@ export default async function LogPage({
                     </p>
                   ) : null}
                   <p className="flex items-center gap-1.5 text-xs font-medium text-navy/50">
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <Avatar
+                      src={row.guard?.avatar_url}
+                      size={16}
+                      fallback={<ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    />
                     {row.guard?.full_name ?? "Unknown"} · {formatHarareDateTime(row.time_in)}
                   </p>
                   {row.result === "denied" ? (

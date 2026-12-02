@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Home, Mail, Phone, Trash2 } from "lucide-react";
+import { Home, Mail, Phone, Trash2, User } from "lucide-react";
 import { removeResident, updateResident } from "./actions";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Avatar } from "@/components/avatar";
 import { useToast } from "@/components/toast-provider";
 
 type House = { id: string; label: string };
@@ -14,6 +15,7 @@ type Resident = {
   email: string;
   phone: string | null;
   house_id: string | null;
+  avatar_url: string | null;
 };
 
 const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text-base text-navy";
@@ -72,7 +74,14 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
 
   return (
     <li className="rounded-[20px] bg-white p-4 shadow-sm">
-      <p className="text-base font-semibold text-navy">{resident.full_name}</p>
+      <div className="mb-1 flex items-center gap-2.5">
+        <Avatar
+          src={resident.avatar_url}
+          size={36}
+          fallback={<User className="h-4 w-4 text-navy/40" aria-hidden="true" />}
+        />
+        <p className="text-base font-semibold text-navy">{resident.full_name}</p>
+      </div>
       <p className="flex items-center gap-1.5 text-sm text-navy/60">
         <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {resident.email}

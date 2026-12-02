@@ -6,8 +6,16 @@ export type LogRow = {
   result: "allowed" | "denied";
   reason: string | null;
   time_in: string;
-  pass: { code: string; visitor_name: string; vehicle_plate: string | null; house: { label: string } | null } | null;
-  guard: { full_name: string } | null;
+  pass:
+    | {
+        code: string;
+        visitor_name: string;
+        vehicle_plate: string | null;
+        house: { label: string } | null;
+        resident: { full_name: string; avatar_url: string | null } | null;
+      }
+    | null;
+  guard: { full_name: string; avatar_url: string | null } | null;
 };
 
 export async function fetchLogRows(estateId: string, from: string, to: string, q: string): Promise<LogRow[]> {
@@ -18,7 +26,7 @@ export async function fetchLogRows(estateId: string, from: string, to: string, q
   const { data } = await supabase
     .from("entry_log")
     .select(
-      "id, result, reason, time_in, pass:visitor_passes(code, visitor_name, vehicle_plate, house:houses(label)), guard:profiles(full_name)",
+      "id, result, reason, time_in, pass:visitor_passes(code, visitor_name, vehicle_plate, house:houses(label), resident:profiles(full_name, avatar_url)), guard:profiles(full_name, avatar_url)",
     )
     .eq("estate_id", estateId)
     .gte("time_in", start)

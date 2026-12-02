@@ -1,7 +1,8 @@
-import { Car, CheckCircle2, ClipboardList, Home, ShieldCheck, XCircle } from "lucide-react";
+import { Car, CheckCircle2, ClipboardList, Home, ShieldCheck, User, XCircle } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { LinkButton } from "@/components/link-button";
+import { Avatar } from "@/components/avatar";
 import { VisitsChart, type VisitsChartDay } from "@/components/visits-chart";
 import {
   formatHarareClockTime,
@@ -20,8 +21,15 @@ type VisitRow = {
   result: "allowed" | "denied";
   reason: string | null;
   time_in: string;
-  pass: { visitor_name: string; vehicle_plate: string | null; house: { label: string } | null } | null;
-  guard: { full_name: string } | null;
+  pass:
+    | {
+        visitor_name: string;
+        vehicle_plate: string | null;
+        house: { label: string } | null;
+        resident: { full_name: string; avatar_url: string | null } | null;
+      }
+    | null;
+  guard: { full_name: string; avatar_url: string | null } | null;
 };
 
 export default async function ManagerHome() {
@@ -37,7 +45,7 @@ export default async function ManagerHome() {
     supabase
       .from("entry_log")
       .select(
-        "id, result, reason, time_in, pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label)), guard:profiles(full_name)",
+        "id, result, reason, time_in, pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label), resident:profiles(full_name, avatar_url)), guard:profiles(full_name, avatar_url)",
       )
       .eq("estate_id", profile.estate_id)
       .gte("time_in", chartRangeStart)
@@ -45,7 +53,7 @@ export default async function ManagerHome() {
       .order("time_in", { ascending: false }),
     supabase
       .from("shifts")
-      .select("started_at, guard:profiles(full_name)")
+      .select("started_at, guard:profiles(full_name, avatar_url)")
       .eq("estate_id", profile.estate_id)
       .is("ended_at", null)
       .order("started_at", { ascending: true }),
@@ -71,7 +79,10 @@ export default async function ManagerHome() {
     return { dateIso, label: harareWeekdayShort(dateIso), ...counts };
   });
 
-  const onDuty = (openShifts ?? []) as unknown as { started_at: string; guard: { full_name: string } | null }[];
+  const onDuty = (openShifts ?? []) as unknown as {
+    started_at: string;
+    guard: { full_name: string; avatar_url: string | null } | null;
+  }[];
 
   const visitsToShow = todaysVisits.slice(0, VISITS_PREVIEW_COUNT);
   const extraVisits = todaysVisits.length - visitsToShow.length;
@@ -105,11 +116,18 @@ export default async function ManagerHome() {
           {onDuty.length === 0 ? (
             <p className="text-sm text-navy/60">No guard is currently signed in.</p>
           ) : (
-            <ul className="flex flex-col gap-1">
+            <ul className="flex flex-col gap-2">
               {onDuty.map((shift, i) => (
-                <li key={i} className="text-sm text-navy">
-                  <span className="font-semibold">{shift.guard?.full_name ?? "Unknown guard"}</span>{" "}
-                  <span className="text-navy/60">since {formatHarareClockTime(shift.started_at)}</span>
+                <li key={i} className="flex items-center gap-2 text-sm text-navy">
+                  <Avatar
+                    src={shift.guard?.avatar_url}
+                    size={28}
+                    fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
+                  />
+                  <span>
+                    <span className="font-semibold">{shift.guard?.full_name ?? "Unknown guard"}</span>{" "}
+                    <span className="text-navy/60">since {formatHarareClockTime(shift.started_at)}</span>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -141,7 +159,21 @@ export default async function ManagerHome() {
             <li key={visit.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
-                  <p className="text-base font-semibold text-navy">{visit.pass?.visitor_name ?? "Unknown code"}</p>
+                  <div className="flex items-center gap-2">
+                    <Avatar
+                      src={visit.pass?.resident?.avatar_url}
+                      size={28}
+                      fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
+                    />
+                    <div>
+                      <p className="text-base font-semibold text-navy">
+                        {visit.pass?.visitor_name ?? "Unknown code"}
+                      </p>
+                      {visit.pass?.resident ? (
+                        <p className="text-xs text-navy/50">Created by {visit.pass.resident.full_name}</p>
+                      ) : null}
+                    </div>
+                  </div>
                   <p className="flex items-center gap-1.5 text-sm text-navy/60">
                     <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {visit.pass?.house?.label ?? "No house"}
@@ -153,7 +185,11 @@ export default async function ManagerHome() {
                     </p>
                   ) : null}
                   <p className="flex items-center gap-1.5 text-xs font-medium text-navy/50">
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <Avatar
+                      src={visit.guard?.avatar_url}
+                      size={16}
+                      fallback={<ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    />
                     {visit.guard?.full_name ?? "Unknown guard"} · {formatHarareClockTime(visit.time_in)}
                   </p>
                 </div>

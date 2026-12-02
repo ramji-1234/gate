@@ -22,7 +22,7 @@ export default async function ResidentsPage({
     supabase.from("houses").select("id, label").eq("estate_id", profile.estate_id).order("label"),
     supabase
       .from("profiles")
-      .select("id, full_name, email, phone, house_id")
+      .select("id, full_name, email, phone, house_id, avatar_url")
       .eq("estate_id", profile.estate_id)
       .eq("role", "resident")
       .order("full_name"),

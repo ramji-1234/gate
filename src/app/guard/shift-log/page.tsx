@@ -52,7 +52,7 @@ export default async function ShiftLogPage() {
   }
 
   return (
-    <RoleShell badge="Guard" fullName={profile.full_name} estateName={estateName}>
+    <RoleShell badge="Guard" fullName={profile.full_name} estateName={estateName} avatarUrl={profile.avatar_url}>
       <div className="flex flex-col gap-4">
         <LinkButton
           href="/guard"

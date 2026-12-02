@@ -20,7 +20,7 @@ export default async function GuardsPage({
   const [{ data: guards }, { data: openShifts }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, email, phone")
+      .select("id, full_name, email, phone, avatar_url")
       .eq("estate_id", profile.estate_id)
       .eq("role", "guard")
       .order("full_name"),

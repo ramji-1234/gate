@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/login/actions";
 import { ConfirmDialog } from "./confirm-dialog";
+import { Avatar } from "./avatar";
 import { harareGreeting } from "@/lib/time";
 
 const BADGE_ICONS: Record<string, typeof Home> = {
@@ -16,12 +17,14 @@ export function RoleShell({
   fullName,
   estateName,
   extra,
+  avatarUrl,
   children,
 }: {
   badge: string;
   fullName: string;
   estateName: string;
   extra?: string;
+  avatarUrl?: string | null;
   children: ReactNode;
 }) {
   const BadgeIcon = BADGE_ICONS[badge] ?? Home;
@@ -31,9 +34,13 @@ export function RoleShell({
       <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-white/10">
-              <BadgeIcon className="h-6 w-6 text-accent" aria-hidden="true" />
-            </div>
+            <Avatar
+              src={avatarUrl}
+              size={44}
+              shape="rounded-[16px]"
+              className="bg-white/10"
+              fallback={<BadgeIcon className="h-6 w-6 text-accent" aria-hidden="true" />}
+            />
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs text-white/60">
                 <span className="font-semibold uppercase tracking-wide text-accent">{badge}</span>

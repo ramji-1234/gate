@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Mail, Phone, ShieldCheck, Trash2 } from "lucide-react";
+import { Mail, Phone, ShieldCheck, Trash2, User } from "lucide-react";
 import { removeGuard, updateGuard } from "./actions";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Avatar } from "@/components/avatar";
 import { useToast } from "@/components/toast-provider";
 
 type Guard = {
@@ -12,6 +13,7 @@ type Guard = {
   full_name: string;
   email: string;
   phone: string | null;
+  avatar_url: string | null;
 };
 
 const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text-base text-navy";
@@ -57,7 +59,14 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
   return (
     <li className="rounded-[20px] bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-base font-semibold text-navy">{guard.full_name}</p>
+        <div className="flex items-center gap-2.5">
+          <Avatar
+            src={guard.avatar_url}
+            size={36}
+            fallback={<User className="h-4 w-4 text-navy/40" aria-hidden="true" />}
+          />
+          <p className="text-base font-semibold text-navy">{guard.full_name}</p>
+        </div>
         {onDutySince ? (
           <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
