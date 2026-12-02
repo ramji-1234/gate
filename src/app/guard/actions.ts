@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { evaluatePassValidity, isVisitorBlocked, type GateReason } from "@/lib/gate-check";
 import { harareIsoDow, harareNowTime, harareToday, type PassWindow } from "@/lib/time";
 import { normalizePhone } from "@/lib/phone";
+import { sendPushToResident } from "@/lib/push";
 
 type PassDetails = {
   id: string;
@@ -132,7 +133,7 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
 
   const { data: pass } = await supabase
     .from("visitor_passes")
-    .select("id, estate_id, pass_type, status")
+    .select("id, estate_id, pass_type, status, resident_id, visitor_name")
     .eq("id", passId)
     .single();
 
@@ -147,6 +148,11 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
       guard_id: profile.id,
       result: "denied",
       reason: "Denied by guard",
+    });
+    await sendPushToResident(pass.resident_id, {
+      title: "Visitor denied",
+      body: `${pass.visitor_name} was not let in at the gate.`,
+      url: "/resident",
     });
     return { ok: true };
   }
@@ -177,6 +183,11 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
     pass_id: pass.id,
     guard_id: profile.id,
     result: "allowed",
+  });
+  await sendPushToResident(pass.resident_id, {
+    title: "Visitor let in",
+    body: `${pass.visitor_name} was let in at the gate.`,
+    url: "/resident",
   });
 
   return { ok: true };
@@ -274,6 +285,15 @@ export async function logManualEntry(input: {
     vehicle_plate: vehiclePlate,
     result: input.decision === "allow" ? "allowed" : "denied",
     reason: input.decision === "deny" ? "Turned away after a phone call with the resident" : null,
+  });
+
+  await sendPushToResident(input.approvedByProfileId, {
+    title: input.decision === "allow" ? "Visitor let in" : "Visitor denied",
+    body:
+      input.decision === "allow"
+        ? `${visitorName} was let in at the gate.`
+        : `${visitorName} was not let in at the gate.`,
+    url: "/resident",
   });
 
   return { ok: true };

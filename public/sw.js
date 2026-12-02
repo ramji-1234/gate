@@ -24,3 +24,42 @@ self.addEventListener("fetch", (event) => {
     fetch(event.request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(OFFLINE_URL))),
   );
 });
+
+// A visitor was let in or turned away - shows a system notification even
+// if the app isn't open. The payload is plain JSON sent from the server
+// (see src/lib/push.ts), not anything push services define themselves.
+self.addEventListener("push", (event) => {
+  let payload = { title: "Vaultex", body: "", url: "/resident" };
+  try {
+    payload = { ...payload, ...event.data.json() };
+  } catch {
+    // Ignore a malformed or missing payload; the fallback above still shows something.
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: payload.url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || "/resident";
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if (client.url.includes(url) && "focus" in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(url);
+      }
+    }),
+  );
+});

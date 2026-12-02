@@ -148,3 +148,37 @@ export async function updateContactInfo(input: { email: string; phone: string })
 
   return { ok: true };
 }
+
+export type PushSubscriptionInput = {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+};
+
+// Stores the browser's push subscription so a guard letting this
+// resident's visitor in (or turning them away) can trigger a notification
+// on their device. One row per device - a resident can have more than one.
+export async function subscribeToPush(subscription: PushSubscriptionInput): Promise<{ ok: boolean }> {
+  const { profile } = await requireProfile();
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("push_subscriptions").upsert(
+    {
+      profile_id: profile.id,
+      endpoint: subscription.endpoint,
+      p256dh: subscription.keys.p256dh,
+      auth_key: subscription.keys.auth,
+    },
+    { onConflict: "endpoint" },
+  );
+
+  return { ok: !error };
+}
+
+export async function unsubscribeFromPush(endpoint: string): Promise<{ ok: boolean }> {
+  const { profile } = await requireProfile();
+  const supabase = await createClient();
+
+  await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("profile_id", profile.id);
+
+  return { ok: true };
+}

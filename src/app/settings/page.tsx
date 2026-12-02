@@ -6,6 +6,7 @@ import { LinkButton } from "@/components/link-button";
 import { changePassword, removeAvatar, uploadAvatar } from "./actions";
 import { ContactDetailsForm } from "./contact-details-form";
 import { AvatarUploadForm } from "./avatar-upload-form";
+import { PushNotificationsToggle } from "./push-notifications-toggle";
 
 const BADGE_BY_ROLE: Record<string, string> = {
   resident: "Resident",
@@ -57,6 +58,13 @@ export default async function SettingsPage({
               This is your login email and the phone number your manager and the gate guard see.
             </p>
             <ContactDetailsForm email={email} phone={profile.phone ?? ""} />
+          </section>
+        ) : null}
+
+        {profile.role === "resident" ? (
+          <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
+            <h2 className="text-base font-bold text-navy">Notifications</h2>
+            <PushNotificationsToggle />
           </section>
         ) : null}
 
