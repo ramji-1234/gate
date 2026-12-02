@@ -81,25 +81,33 @@ export function VisitsChart({ days }: { days: VisitsChartDay[] }) {
         })}
       </div>
 
-      <table className="sr-only">
-        <caption>Visits allowed and denied per day for the last 7 days. See the Log tab for full detail.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            <th scope="col">Allowed</th>
-            <th scope="col">Denied</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day) => (
-            <tr key={day.dateIso}>
-              <th scope="row">{day.label}</th>
-              <td>{day.allowed}</td>
-              <td>{day.denied}</td>
+      {/* sr-only on the <table> itself doesn't work: a table's auto layout
+          algorithm grows the box to fit its columns regardless of the
+          width:1px the class sets, and that extra width was widening the
+          whole page on narrow screens. Putting sr-only on a wrapping div
+          clips it instead, since a div's box isn't resized by its content
+          the way a table's is. */}
+      <div className="sr-only">
+        <table>
+          <caption>Visits allowed and denied per day for the last 7 days. See the Log tab for full detail.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Allowed</th>
+              <th scope="col">Denied</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map((day) => (
+              <tr key={day.dateIso}>
+                <th scope="row">{day.label}</th>
+                <td>{day.allowed}</td>
+                <td>{day.denied}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

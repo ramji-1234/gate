@@ -17,6 +17,17 @@
   --font-sans: var(--font-inter);
 }
 
+html,
+body {
+  /* The page itself should only ever scroll vertically. Without this, one
+     element being a few pixels too wide (easy to introduce by accident)
+     lets the whole page pan sideways on a phone, cutting content off the
+     left edge until the user scrolls back - horizontally-scrolling rows
+     like the tab bar still scroll fine, since they create their own
+     scroll container regardless of this. */
+  overflow-x: hidden;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-navy);
