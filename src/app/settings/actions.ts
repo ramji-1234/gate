@@ -56,6 +56,7 @@ export async function removeAvatar() {
 }
 
 export async function changePassword(formData: FormData) {
+  const { profile } = await requireProfile();
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirm_password") ?? "");
 
@@ -71,6 +72,10 @@ export async function changePassword(formData: FormData) {
 
   if (error) {
     redirect(`/settings?error=${encodeURIComponent("Could not update your password. Please try again.")}`);
+  }
+
+  if (profile.must_change_password) {
+    await supabase.from("profiles").update({ must_change_password: false }).eq("id", profile.id);
   }
 
   redirect(withToast("/settings", "success", "Password updated"));

@@ -10,6 +10,7 @@ export type Profile = {
   full_name: string;
   phone: string | null;
   avatar_url: string | null;
+  must_change_password: boolean;
 };
 
 // Call this at the top of a page (or layout) that requires someone to be
@@ -27,7 +28,7 @@ export const requireProfile = cache(async function requireProfile() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id, estate_id, house_id, role, full_name, phone, avatar_url")
+    .select("id, estate_id, house_id, role, full_name, phone, avatar_url, must_change_password")
     .eq("id", user.id)
     .single();
 

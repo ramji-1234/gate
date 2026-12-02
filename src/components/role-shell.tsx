@@ -1,4 +1,4 @@
-import { Home, LogOut, Settings, ShieldCheck, Users } from "lucide-react";
+import { Home, KeyRound, LogOut, Settings, ShieldCheck, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/login/actions";
@@ -18,6 +18,7 @@ export function RoleShell({
   estateName,
   extra,
   avatarUrl,
+  mustChangePassword,
   children,
 }: {
   badge: string;
@@ -25,6 +26,7 @@ export function RoleShell({
   estateName: string;
   extra?: string;
   avatarUrl?: string | null;
+  mustChangePassword?: boolean;
   children: ReactNode;
 }) {
   const BadgeIcon = BADGE_ICONS[badge] ?? Home;
@@ -79,7 +81,21 @@ export function RoleShell({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-6 py-6">{children}</div>
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-6 py-6">
+        {mustChangePassword ? (
+          <Link
+            href="/settings"
+            className="flex items-center gap-2 rounded-[20px] bg-accent/10 px-4 py-3 text-sm font-medium text-navy"
+          >
+            <KeyRound className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              You&apos;re still signing in with the temporary password your manager gave you.{" "}
+              <span className="font-semibold text-accent underline">Change it in Settings</span>.
+            </span>
+          </Link>
+        ) : null}
+        {children}
+      </div>
     </main>
   );
 }

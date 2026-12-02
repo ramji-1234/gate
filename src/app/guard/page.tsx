@@ -14,7 +14,13 @@ export default async function GuardHome() {
   const houses = await listHouses();
 
   return (
-    <RoleShell badge="Guard" fullName={profile.full_name} estateName={estateName} avatarUrl={profile.avatar_url}>
+    <RoleShell
+      badge="Guard"
+      fullName={profile.full_name}
+      estateName={estateName}
+      avatarUrl={profile.avatar_url}
+      mustChangePassword={profile.must_change_password}
+    >
       <GateScreen houses={houses} />
     </RoleShell>
   );

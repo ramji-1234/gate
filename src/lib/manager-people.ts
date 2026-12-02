@@ -67,6 +67,7 @@ export async function createPerson(estateId: string, input: CreatePersonInput): 
     full_name: input.fullName,
     phone: input.phone ? normalizePhone(input.phone) : null,
     email: input.email,
+    must_change_password: true,
   });
 
   if (profileError) {

@@ -45,7 +45,13 @@ export default async function ResidentHome() {
   }
 
   return (
-    <RoleShell badge="Resident" fullName={profile.full_name} estateName={estateName} avatarUrl={profile.avatar_url}>
+    <RoleShell
+      badge="Resident"
+      fullName={profile.full_name}
+      estateName={estateName}
+      avatarUrl={profile.avatar_url}
+      mustChangePassword={profile.must_change_password}
+    >
       <LinkButton href="/resident/new" icon={<Plus className="h-5 w-5" aria-hidden="true" />} size="lg">
         New visitor pass
       </LinkButton>

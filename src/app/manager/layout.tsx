@@ -14,7 +14,13 @@ export default async function ManagerLayout({ children }: { children: ReactNode 
   }
 
   return (
-    <RoleShell badge="Manager" fullName={profile.full_name} estateName={estateName} avatarUrl={profile.avatar_url}>
+    <RoleShell
+      badge="Manager"
+      fullName={profile.full_name}
+      estateName={estateName}
+      avatarUrl={profile.avatar_url}
+      mustChangePassword={profile.must_change_password}
+    >
       <ManagerNav />
       {children}
     </RoleShell>
