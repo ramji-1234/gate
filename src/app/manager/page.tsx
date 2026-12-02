@@ -125,10 +125,6 @@ export default async function ManagerHome() {
         </div>
 
         <div className="rounded-[20px] bg-white p-4 shadow-sm lg:flex-1">
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-navy">
-            <ShieldCheck className="h-4 w-4 text-navy/50" aria-hidden="true" />
-            On duty right now
-          </h2>
           {onDuty.length === 0 ? (
             <p className="text-sm text-navy/60">No guard is currently signed in.</p>
           ) : (
