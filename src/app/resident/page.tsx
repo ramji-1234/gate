@@ -55,7 +55,7 @@ export default async function ResidentHome() {
     .eq("approved_by", profile.id)
     .is("pass_id", null)
     .order("time_in", { ascending: false })
-    .limit(10);
+    .limit(6);
 
   const approvalRows = (approvals ?? []) as unknown as {
     id: string;
@@ -78,9 +78,9 @@ export default async function ResidentHome() {
         New visitor pass
       </LinkButton>
 
-      <ResidentPassList rows={rows} lastArrivalByPass={lastArrivalByPass} />
-
       <GateApprovalList approvals={approvalRows} />
+
+      <ResidentPassList rows={rows} lastArrivalByPass={lastArrivalByPass} />
     </RoleShell>
   );
 }

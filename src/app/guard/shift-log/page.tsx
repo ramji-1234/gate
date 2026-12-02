@@ -26,6 +26,8 @@ function reasonLabel(reason: string | null): string {
   return REASON_LABELS[reason as GateReason] ?? reason;
 }
 
+const SHIFT_LOG_PREVIEW_COUNT = 6;
+
 export default async function ShiftLogPage() {
   const { profile, estateName } = await requireProfile();
   if (profile.role !== "guard") {
@@ -88,8 +90,14 @@ export default async function ShiftLogPage() {
                 <p className="text-base font-semibold text-navy">No codes checked yet this shift.</p>
               </div>
             ) : (
-              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                {rows.map((row) => (
+              <>
+                {rows.length > SHIFT_LOG_PREVIEW_COUNT ? (
+                  <p className="text-xs text-navy/50">
+                    Showing the {SHIFT_LOG_PREVIEW_COUNT} most recent of {rows.length}.
+                  </p>
+                ) : null}
+                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  {rows.slice(0, SHIFT_LOG_PREVIEW_COUNT).map((row) => (
                   <li key={row.id} className="rounded-[20px] bg-white p-4 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex flex-col gap-1">
@@ -132,8 +140,9 @@ export default async function ShiftLogPage() {
                       </span>
                     </div>
                   </li>
-                ))}
-              </ul>
+                  ))}
+                </ul>
+              </>
             )}
           </>
         )}

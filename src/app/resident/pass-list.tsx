@@ -87,6 +87,8 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }
   );
 }
 
+const GROUP_PREVIEW_COUNT = 6;
+
 const TABS: { value: "all" | DisplayStatus; label: string }[] = [
   { value: "all", label: "All" },
   { value: "active", label: "Active" },
@@ -105,6 +107,11 @@ export function ResidentPassList({
 }) {
   const [tab, setTab] = useState<"all" | DisplayStatus>("all");
   const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState<{ active: boolean; upcoming: boolean; past: boolean }>({
+    active: false,
+    upcoming: false,
+    past: false,
+  });
 
   const trimmedQuery = query.trim().toLowerCase();
 
@@ -178,9 +185,20 @@ export function ResidentPassList({
         <>
           {activeNow.length > 0 ? (
             <section className="flex flex-col gap-3">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-success">Happening now</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-success">Happening now</h2>
+                {activeNow.length > GROUP_PREVIEW_COUNT ? (
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((e) => ({ ...e, active: !e.active }))}
+                    className="text-sm font-semibold text-accent"
+                  >
+                    {expanded.active ? "Show less" : `View all ${activeNow.length}`}
+                  </button>
+                ) : null}
+              </div>
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                {activeNow.map((pass) => (
+                {(expanded.active ? activeNow : activeNow.slice(0, GROUP_PREVIEW_COUNT)).map((pass) => (
                   <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
                 ))}
               </ul>
@@ -189,9 +207,20 @@ export function ResidentPassList({
 
           {upcoming.length > 0 ? (
             <section className="flex flex-col gap-3">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-accent">Upcoming</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-accent">Upcoming</h2>
+                {upcoming.length > GROUP_PREVIEW_COUNT ? (
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((e) => ({ ...e, upcoming: !e.upcoming }))}
+                    className="text-sm font-semibold text-accent"
+                  >
+                    {expanded.upcoming ? "Show less" : `View all ${upcoming.length}`}
+                  </button>
+                ) : null}
+              </div>
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                {upcoming.map((pass) => (
+                {(expanded.upcoming ? upcoming : upcoming.slice(0, GROUP_PREVIEW_COUNT)).map((pass) => (
                   <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
                 ))}
               </ul>
@@ -200,9 +229,20 @@ export function ResidentPassList({
 
           {past.length > 0 ? (
             <section className="flex flex-col gap-3">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-navy/40">Past</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-navy/40">Past</h2>
+                {past.length > GROUP_PREVIEW_COUNT ? (
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((e) => ({ ...e, past: !e.past }))}
+                    className="text-sm font-semibold text-accent"
+                  >
+                    {expanded.past ? "Show less" : `View all ${past.length}`}
+                  </button>
+                ) : null}
+              </div>
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                {past.map((pass) => (
+                {(expanded.past ? past : past.slice(0, GROUP_PREVIEW_COUNT)).map((pass) => (
                   <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
                 ))}
               </ul>
