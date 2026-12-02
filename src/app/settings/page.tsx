@@ -1,8 +1,9 @@
-import { AlertCircle, Lock, User } from "lucide-react";
+import { AlertCircle, ArrowLeft, Lock, User } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
+import { LinkButton } from "@/components/link-button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { changePassword, removeAvatar, uploadAvatar } from "./actions";
 import { ContactDetailsForm } from "./contact-details-form";
@@ -32,6 +33,16 @@ export default async function SettingsPage({
       avatarUrl={profile.avatar_url}
     >
       <div className="flex flex-col gap-4">
+        <LinkButton
+          href={`/${profile.role}`}
+          variant="ghost"
+          size="sm"
+          fullWidth={false}
+          icon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
+        >
+          Back
+        </LinkButton>
+
         <h1 className="text-lg font-bold text-navy">Settings</h1>
 
         {error ? (

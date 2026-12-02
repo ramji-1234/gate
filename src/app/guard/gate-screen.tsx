@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Camera, CheckCircle2, Delete, Phone, PhoneCall, ScrollText, XCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Check, CheckCircle2, Delete, Phone, ScrollText, X, XCircle } from "lucide-react";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import {
   checkCode,
@@ -22,6 +22,7 @@ import { useToast } from "@/components/toast-provider";
 type Mode = "keypad" | "scanning" | "checking" | "result" | "no_code";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
+const CALL_WAIT_SECONDS = 30;
 
 export function GateScreen({ houses }: { houses: HouseOption[] }) {
   const [mode, setMode] = useState<Mode>("keypad");
@@ -39,12 +40,42 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     : houses;
   const [approvingContact, setApprovingContact] = useState<HouseContact | null>(null);
   const [choosingApprover, setChoosingApprover] = useState(false);
+  const [manualDecisionIntent, setManualDecisionIntent] = useState<"allow" | "deny" | null>(null);
   const [manualVisitorName, setManualVisitorName] = useState("");
   const [manualVisitorPhone, setManualVisitorPhone] = useState("");
   const [manualVehiclePlate, setManualVehiclePlate] = useState("");
   const [manualSubmitting, setManualSubmitting] = useState(false);
   const [manualError, setManualError] = useState<string | null>(null);
   const { showToast } = useToast();
+
+  // The guard can only log a phone-approved (or denied) entry after
+  // actually spending CALL_WAIT_SECONDS on the call, so they can't
+  // short-circuit calling the resident.
+  const [canLogDecision, setCanLogDecision] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(CALL_WAIT_SECONDS);
+  const callTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const callIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  function clearCallTimer() {
+    if (callTimeoutRef.current) clearTimeout(callTimeoutRef.current);
+    if (callIntervalRef.current) clearInterval(callIntervalRef.current);
+    callTimeoutRef.current = null;
+    callIntervalRef.current = null;
+    setCanLogDecision(false);
+    setSecondsLeft(CALL_WAIT_SECONDS);
+  }
+
+  function startCallTimer() {
+    clearCallTimer();
+    callIntervalRef.current = setInterval(() => {
+      setSecondsLeft((s) => (s <= 1 ? 0 : s - 1));
+    }, 1000);
+    callTimeoutRef.current = setTimeout(() => {
+      setCanLogDecision(true);
+    }, CALL_WAIT_SECONDS * 1000);
+  }
+
+  useEffect(() => clearCallTimer, []);
 
   async function submitCode(value: string) {
     setMode("checking");
@@ -104,18 +135,34 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     setSelectedHouseId(houseId);
     setContacts(null);
     setApprovingContact(null);
+    clearCallTimer();
     if (houseId) {
-      setContacts(await getHouseContacts(houseId));
+      const houseContacts = await getHouseContacts(houseId);
+      setContacts(houseContacts);
+      if (houseContacts.length > 0) {
+        startCallTimer();
+      }
     }
   }
 
-  function startManualEntry(contact: HouseContact) {
+  function startManualEntry(contact: HouseContact, decision: "allow" | "deny") {
     setApprovingContact(contact);
     setChoosingApprover(false);
+    setManualDecisionIntent(decision);
     setManualVisitorName("");
     setManualVisitorPhone("");
     setManualVehiclePlate("");
     setManualError(null);
+  }
+
+  function chooseApprover(decision: "allow" | "deny") {
+    if (!contacts || contacts.length === 0) return;
+    if (contacts.length === 1) {
+      startManualEntry(contacts[0], decision);
+    } else {
+      setManualDecisionIntent(decision);
+      setChoosingApprover(true);
+    }
   }
 
   async function submitManualEntry(decision: "allow" | "deny") {
@@ -147,6 +194,8 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     setSelectedHouseId("");
     setContacts(null);
     setApprovingContact(null);
+    setManualDecisionIntent(null);
+    clearCallTimer();
     setMode("keypad");
   }
 
@@ -201,24 +250,29 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             <p className="animate-[banner-in_0.2s_ease-out] text-sm font-medium text-danger">{manualError}</p>
           ) : null}
 
-          <Button
-            variant="success"
-            size="lg"
-            loading={manualSubmitting}
-            loadingText="Logging entry..."
-            onClick={() => submitManualEntry("allow")}
-          >
-            Let in and log entry
-          </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            className="border-danger text-danger"
-            loading={manualSubmitting}
-            onClick={() => submitManualEntry("deny")}
-          >
-            Deny entry
-          </Button>
+          {manualDecisionIntent === "deny" ? (
+            <Button
+              variant="danger"
+              size="lg"
+              icon={<X className="h-4 w-4" aria-hidden="true" />}
+              loading={manualSubmitting}
+              loadingText="Logging entry..."
+              onClick={() => submitManualEntry("deny")}
+            >
+              Deny entry
+            </Button>
+          ) : (
+            <Button
+              variant="success"
+              size="lg"
+              icon={<Check className="h-4 w-4" aria-hidden="true" />}
+              loading={manualSubmitting}
+              loadingText="Logging entry..."
+              onClick={() => submitManualEntry("allow")}
+            >
+              Let in and log entry
+            </Button>
+          )}
           <Button variant="ghost" size="md" onClick={() => setApprovingContact(null)}>
             Back
           </Button>
@@ -302,14 +356,16 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
         {choosingApprover && contacts && contacts.length > 1 ? (
           <div className="mt-auto flex flex-col gap-2 rounded-[20px] bg-white p-4 shadow-sm">
-            <p className="text-sm font-semibold text-navy">Who approved by phone?</p>
+            <p className="text-sm font-semibold text-navy">
+              Who {manualDecisionIntent === "deny" ? "should this be logged against" : "approved by phone"}?
+            </p>
             <ul className="flex flex-col gap-2">
               {contacts.map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
                     className="w-full rounded-[16px] border border-navy/15 px-4 py-3 text-left text-base text-navy active:bg-navy/5"
-                    onClick={() => startManualEntry(c)}
+                    onClick={() => startManualEntry(c, manualDecisionIntent ?? "allow")}
                   >
                     {c.full_name}
                   </button>
@@ -323,20 +379,20 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         ) : (
           <div className="mt-auto flex flex-col gap-3">
             {contacts && contacts.length > 0 ? (
-              <Button
-                variant="outline"
-                size="lg"
-                icon={<PhoneCall className="h-4 w-4" aria-hidden="true" />}
-                onClick={() => {
-                  if (contacts.length === 1) {
-                    startManualEntry(contacts[0]);
-                  } else {
-                    setChoosingApprover(true);
-                  }
-                }}
-              >
-                They approved by phone, log entry
-              </Button>
+              canLogDecision ? (
+                <Button
+                  variant="success"
+                  size="lg"
+                  icon={<Check className="h-4 w-4" aria-hidden="true" />}
+                  onClick={() => chooseApprover("allow")}
+                >
+                  Approved by phone, log entry
+                </Button>
+              ) : (
+                <p className="rounded-[20px] bg-white px-4 py-3 text-center text-sm text-navy/60 shadow-sm">
+                  Call them first. You can log the outcome in {secondsLeft}s.
+                </p>
+              )
             ) : null}
             <Button
               variant="primary"
@@ -345,11 +401,22 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                 setSelectedHouseId("");
                 setHouseQuery("");
                 setContacts(null);
+                clearCallTimer();
                 setMode("keypad");
               }}
             >
               Got the code, enter it now
             </Button>
+            {contacts && contacts.length > 0 && canLogDecision ? (
+              <Button
+                variant="danger"
+                size="lg"
+                icon={<X className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => chooseApprover("deny")}
+              >
+                Deny entry
+              </Button>
+            ) : null}
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
-import { Calendar, Car, Home, MessageCircle, Phone, User } from "lucide-react";
+import { ArrowLeft, Calendar, Car, Home, MessageCircle, Phone, User } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PassCodeChip } from "@/components/pass-code-chip";
@@ -66,8 +67,19 @@ export default async function PassCreatedPage({ params }: { params: Promise<{ id
   return (
     <main className="flex flex-1 flex-col bg-bg">
       <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
-        <h1 className="text-xl font-bold">Pass created</h1>
-        <p className="text-sm text-white/70">For {pass.visitor_name}</p>
+        <div className="mx-auto flex w-full max-w-sm items-center gap-3">
+          <Link
+            href="/resident"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10"
+            aria-label="Back"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </Link>
+          <div>
+            <h1 className="text-xl font-bold">Pass created</h1>
+            <p className="text-sm text-white/70">For {pass.visitor_name}</p>
+          </div>
+        </div>
       </header>
 
       <div className="flex flex-1 flex-col items-center gap-6 px-6 py-8">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { AlertCircle, Building2, Lock, Mail } from "lucide-react";
+import { AlertCircle, Building2, ChevronDown, Lock, Mail } from "lucide-react";
 import { signIn } from "./actions";
 import { Button } from "@/components/button";
 import { createClient } from "@/lib/supabase/server";
@@ -12,9 +12,14 @@ export default async function LoginPage({
 }) {
   const { error } = await searchParams;
 
+  // The isolation-test fixture (see tests/rls.test.ts and supabase/seed.sql)
+  // is a real estate row so the RLS test can sign in to it, but it should
+  // never show up as a choice for an actual person signing in.
+  const ISOLATION_TEST_ESTATE_ID = "99999999-1111-1111-1111-111111111111";
+
   const supabase = await createClient();
   const { data: estates } = await supabase.from("estates").select("id, name").order("name");
-  const estateList = estates ?? [];
+  const estateList = (estates ?? []).filter((e) => e.id !== ISOLATION_TEST_ESTATE_ID);
 
   const cookieStore = await cookies();
   const rememberedEstateId = cookieStore.get("selected_estate")?.value;
@@ -47,18 +52,24 @@ export default async function LoginPage({
                 <Building2 className="h-4 w-4 text-navy/50" aria-hidden="true" />
                 Estate
               </span>
-              <select
-                name="estate_id"
-                required
-                defaultValue={defaultEstateId}
-                className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-              >
-                {estateList.map((estate) => (
-                  <option key={estate.id} value={estate.id}>
-                    {estate.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  name="estate_id"
+                  required
+                  defaultValue={defaultEstateId}
+                  className="h-14 w-full appearance-none rounded-[20px] border border-navy/15 bg-white px-4 pr-11 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+                >
+                  {estateList.map((estate) => (
+                    <option key={estate.id} value={estate.id}>
+                      {estate.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+                  aria-hidden="true"
+                />
+              </div>
             </label>
           ) : null}
 
