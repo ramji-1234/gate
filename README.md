@@ -5,12 +5,11 @@ a visitor pass and send the visitor a 6-digit code on WhatsApp. At the gate, a
 guard types the code (or scans a QR code) and the app says if it is valid. The
 estate manager sees a log of every visit.
 
-This is version 1, being built in small milestones. **Milestones 1 to 4**
-are done: project setup, the database tables, login, the three roles, the
-resident flow for creating a visitor pass (code, QR code, WhatsApp
-message), the guard flow for checking a code at the gate, and the
-manager's dashboard, visit log, resident/guard management and blocked
-list.
+Version 1 is complete: project setup, the database tables, login, the
+three roles, the resident flow for creating a visitor pass (code, QR
+code, WhatsApp message), the guard flow for checking a code at the gate,
+the manager's dashboard, visit log, resident/guard management and
+blocked list, and installing the app on a phone.
 
 ## Jargon, explained once
 
@@ -122,7 +121,7 @@ tests/               Automated tests
 ## Deploying
 
 This app deploys to Vercel from the `vtrxapp/guardu` GitHub repo. Vercel is
-configured with the same two environment variables as `.env.local` above.
+configured with the same environment variables as `.env.local` above.
 
 ## Resident flow (milestone 2)
 
@@ -206,6 +205,33 @@ that.
 If the service role key is not set, adding or removing a person shows a
 plain message explaining that, instead of crashing.
 
-## What's next
+## Installing on a phone and offline behaviour (milestone 5)
 
-- **Milestone 5**: install as a phone app, offline message, polish, deploy.
+GuardU is a PWA (Progressive Web App): a website that can be "installed"
+on a phone's home screen like a normal app, with its own icon, no
+browser address bar, and a splash screen.
+
+- **Android (Chrome)**: open the site, tap the menu (three dots), then
+  **Add to Home screen** (or **Install app** if Chrome offers it
+  directly).
+- **iPhone (Safari)**: open the site, tap the Share icon, then **Add to
+  Home Screen**. (iOS only supports installing from Safari, not Chrome
+  or other browsers.)
+
+If there is no signal at all, opening the app shows a plain "You're
+offline" page instead of a browser error, and a small banner appears
+anywhere in the app while the connection is down. GuardU does not work
+fully offline (checking a code, creating a pass, and the log all need a
+connection to Supabase), so this is just a clear explanation, not an
+offline mode.
+
+The app also has its own error screen and "page not found" screen,
+instead of a blank or default browser error, if something goes wrong or
+you follow a broken link.
+
+## Project status
+
+All five milestones from the original plan are done. Ideas for a future
+version (not built): payments, the official WhatsApp Business API, SMS
+sending, number plate recognition cameras, physical gate barrier
+integration, and a manager who oversees more than one estate.

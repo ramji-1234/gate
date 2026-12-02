@@ -96,18 +96,22 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     return (
       <div className="flex flex-1 flex-col gap-4">
         <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
-        <select
-          value={selectedHouseId}
-          onChange={(e) => selectHouse(e.target.value)}
-          className="h-14 rounded-xl border border-navy/15 bg-white px-4 text-lg text-navy"
-        >
-          <option value="">Choose a house</option>
-          {houses.map((house) => (
-            <option key={house.id} value={house.id}>
-              {house.label}
-            </option>
-          ))}
-        </select>
+        {houses.length === 0 ? (
+          <p className="text-sm text-navy/60">No houses have been set up for this estate yet.</p>
+        ) : (
+          <select
+            value={selectedHouseId}
+            onChange={(e) => selectHouse(e.target.value)}
+            className="h-14 rounded-xl border border-navy/15 bg-white px-4 text-lg text-navy"
+          >
+            <option value="">Choose a house</option>
+            {houses.map((house) => (
+              <option key={house.id} value={house.id}>
+                {house.label}
+              </option>
+            ))}
+          </select>
+        )}
 
         {contacts ? (
           contacts.length === 0 ? (

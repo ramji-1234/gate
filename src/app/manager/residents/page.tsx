@@ -70,40 +70,44 @@ export default async function ResidentsPage({
 
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="text-lg font-bold text-navy">Add a resident</h2>
-        <form action={addResident} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Name</span>
-            <input name="full_name" required className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Email (their login)</span>
-            <input name="email" type="email" required className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Initial password</span>
-            <input name="password" type="text" minLength={8} required className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Phone (optional)</span>
-            <input name="phone" placeholder="077 123 4567" className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">House</span>
-            <select name="house_id" required defaultValue="" className={inputClass}>
-              <option value="" disabled>
-                Choose a house
-              </option>
-              {houseList.map((house) => (
-                <option key={house.id} value={house.id}>
-                  {house.label}
+        {houseList.length === 0 ? (
+          <p className="text-sm text-navy/60">Add a house above first, then you can add residents.</p>
+        ) : (
+          <form action={addResident} className="flex flex-col gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="text-sm font-semibold text-navy">Name</span>
+              <input name="full_name" required className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-sm font-semibold text-navy">Email (their login)</span>
+              <input name="email" type="email" required className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-sm font-semibold text-navy">Initial password</span>
+              <input name="password" type="text" minLength={8} required className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-sm font-semibold text-navy">Phone (optional)</span>
+              <input name="phone" placeholder="077 123 4567" className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-sm font-semibold text-navy">House</span>
+              <select name="house_id" required defaultValue="" className={inputClass}>
+                <option value="" disabled>
+                  Choose a house
                 </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="h-12 rounded-xl bg-accent text-base font-semibold text-white">
-            Add resident
-          </button>
-        </form>
+                {houseList.map((house) => (
+                  <option key={house.id} value={house.id}>
+                    {house.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="h-12 rounded-xl bg-accent text-base font-semibold text-white">
+              Add resident
+            </button>
+          </form>
+        )}
       </section>
 
       <h2 className="text-lg font-bold text-navy">Residents</h2>
