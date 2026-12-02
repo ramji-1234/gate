@@ -106,7 +106,7 @@ export default async function SettingsPage({
                 className={inputClass}
               />
             </label>
-            <Button type="submit" loadingText="Updating...">
+            <Button type="submit" loadingText="Updating..." className="lg:w-auto lg:min-w-[200px] lg:self-start">
               Update password
             </Button>
           </form>

@@ -54,7 +54,7 @@ export function AddBlockedForm() {
         type="submit"
         variant="danger"
         icon={<Ban className="h-5 w-5" aria-hidden="true" />}
-        className="lg:col-span-3"
+        className="lg:col-span-3 lg:w-auto lg:min-w-[200px] lg:justify-self-start"
         loading={pending}
       >
         Block

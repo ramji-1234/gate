@@ -26,18 +26,20 @@ export default async function NewPassPage({
 
   return (
     <main className="flex flex-1 flex-col bg-bg">
-      <header className="flex items-center gap-3 bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
-        <Link
-          href="/resident"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"
-          aria-label="Back"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <h1 className="text-xl font-bold">New visitor pass</h1>
+      <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
+        <div className="mx-auto flex w-full max-w-sm items-center gap-3">
+          <Link
+            href="/resident"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"
+            aria-label="Back"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </Link>
+          <h1 className="text-xl font-bold">New visitor pass</h1>
+        </div>
       </header>
 
-      <div className="flex flex-1 flex-col px-6 py-6">
+      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-6 py-6">
         {error ? (
           <p className="mb-4 flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

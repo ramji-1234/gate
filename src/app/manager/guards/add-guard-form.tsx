@@ -85,7 +85,12 @@ export function AddGuardForm() {
         />
         {fieldErrors.phone ? <span className="text-xs text-danger">{fieldErrors.phone}</span> : null}
       </label>
-      <Button type="submit" loading={pending} loadingText="Adding guard..." className="lg:col-span-2">
+      <Button
+        type="submit"
+        loading={pending}
+        loadingText="Adding guard..."
+        className="lg:col-span-2 lg:w-auto lg:min-w-[200px] lg:justify-self-start"
+      >
         Add guard
       </Button>
     </form>
