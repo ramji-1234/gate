@@ -35,9 +35,12 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   const [houseQuery, setHouseQuery] = useState("");
   const [contacts, setContacts] = useState<HouseContact[] | null>(null);
   const selectedHouse = houses.find((h) => h.id === selectedHouseId) ?? null;
+  // Houses already come alphabetically ordered. With no search typed yet,
+  // only show the first few so the guard isn't scanning a long list -
+  // they can always narrow it down by typing instead.
   const filteredHouses = houseQuery.trim()
     ? houses.filter((h) => h.label.toLowerCase().includes(houseQuery.trim().toLowerCase()))
-    : houses;
+    : houses.slice(0, 3);
   const [approvingContact, setApprovingContact] = useState<HouseContact | null>(null);
   const [choosingApprover, setChoosingApprover] = useState(false);
   const [manualDecisionIntent, setManualDecisionIntent] = useState<"allow" | "deny" | null>(null);
@@ -320,6 +323,11 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
               placeholder="Search for the house or address..."
               className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy"
             />
+            {!houseQuery.trim() && houses.length > filteredHouses.length ? (
+              <p className="text-xs text-navy/50">
+                Showing {filteredHouses.length} of {houses.length} houses. Type to search for more.
+              </p>
+            ) : null}
             {filteredHouses.length === 0 ? (
               <p className="text-sm text-navy/60">No houses match &quot;{houseQuery}&quot;.</p>
             ) : (
