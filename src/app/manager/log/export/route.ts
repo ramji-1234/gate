@@ -20,8 +20,10 @@ export async function GET(request: NextRequest) {
   const from = searchParams.get("from") || harareToday();
   const to = searchParams.get("to") || harareToday();
   const q = searchParams.get("q") || "";
+  const resultParam = searchParams.get("result");
+  const result = resultParam === "allowed" || resultParam === "denied" ? resultParam : undefined;
 
-  const rows = await fetchLogRows(profile.estate_id, from, to, q);
+  const rows = await fetchLogRows(profile.estate_id, from, to, q, result);
 
   const csv = toCsv(
     ["Date and time (Harare)", "Result", "Reason", "Visitor", "Visitor phone", "House", "Plate", "Code", "Guard"],

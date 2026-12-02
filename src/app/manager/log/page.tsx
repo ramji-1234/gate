@@ -18,7 +18,7 @@ const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text
 export default async function LogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; q?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; q?: string; result?: string }>;
 }) {
   const { profile } = await requireProfile();
 
@@ -26,10 +26,12 @@ export default async function LogPage({
   const from = params.from || harareDaysAgo(30);
   const to = params.to || harareToday();
   const q = params.q || "";
+  const result = params.result === "allowed" || params.result === "denied" ? params.result : undefined;
 
-  const rows = await fetchLogRows(profile.estate_id, from, to, q);
+  const rows = await fetchLogRows(profile.estate_id, from, to, q, result);
 
-  const exportHref = `/manager/log/export?from=${from}&to=${to}&q=${encodeURIComponent(q)}`;
+  const resultQuery = result ? `&result=${result}` : "";
+  const exportHref = `/manager/log/export?from=${from}&to=${to}&q=${encodeURIComponent(q)}${resultQuery}`;
 
   return (
     <>
@@ -46,6 +48,14 @@ export default async function LogPage({
           <label className="flex flex-1 flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Search (name, house, code or guard)</span>
             <input type="text" name="q" defaultValue={q} className={inputClass} />
+          </label>
+          <label className="flex flex-col gap-1 lg:w-40 lg:shrink-0">
+            <span className="text-sm font-semibold text-navy">Result</span>
+            <select name="result" defaultValue={result ?? ""} className={inputClass}>
+              <option value="">All</option>
+              <option value="allowed">Let in</option>
+              <option value="denied">Denied</option>
+            </select>
           </label>
         </div>
         <div className="flex gap-3">

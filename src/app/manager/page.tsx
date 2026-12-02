@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Car, CheckCircle2, ClipboardList, Home, Phone, ShieldCheck, User, XCircle } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -97,21 +98,30 @@ export default async function ManagerHome() {
     <>
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="grid grid-cols-3 gap-3 lg:flex-[2]">
-          <div className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
+          <Link
+            href={`/manager/log?from=${today}&to=${today}&result=allowed`}
+            className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
+          >
             <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />
             <p className="text-2xl font-bold text-success">{allowedCount}</p>
             <p className="text-xs text-navy/60">Let in today</p>
-          </div>
-          <div className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
+          </Link>
+          <Link
+            href={`/manager/log?from=${today}&to=${today}&result=denied`}
+            className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
+          >
             <XCircle className="h-6 w-6 text-danger" aria-hidden="true" />
             <p className="text-2xl font-bold text-danger">{deniedCount}</p>
             <p className="text-xs text-navy/60">Denied today</p>
-          </div>
-          <div className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
+          </Link>
+          <Link
+            href={`/manager/log?from=${today}&to=${today}`}
+            className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
+          >
             <ClipboardList className="h-6 w-6 text-accent" aria-hidden="true" />
             <p className="text-2xl font-bold text-navy">{todaysVisits.length}</p>
             <p className="text-xs text-navy/60">Total today</p>
-          </div>
+          </Link>
         </div>
 
         <div className="rounded-[20px] bg-white p-4 shadow-sm lg:flex-1">
