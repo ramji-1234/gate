@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Car, Phone, Star, User, X } from "lucide-react";
+import { Car, ChevronDown, Phone, Star, User } from "lucide-react";
 import { createPass, deleteSavedVisitor } from "./actions";
 import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
@@ -29,6 +29,7 @@ const inputClass =
 export function NewPassForm({ savedVisitors }: { savedVisitors: SavedVisitor[] }) {
   const [passType, setPassType] = useState<"one_visit" | "recurring">("one_visit");
   const [visitors, setVisitors] = useState(savedVisitors);
+  const [selectedVisitorId, setSelectedVisitorId] = useState("");
 
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
@@ -40,39 +41,53 @@ export function NewPassForm({ savedVisitors }: { savedVisitors: SavedVisitor[] }
     if (plateRef.current) plateRef.current.value = visitor.vehicle_plate ?? "";
   }
 
+  function handleSelectVisitor(id: string) {
+    setSelectedVisitorId(id);
+    const visitor = visitors.find((v) => v.id === id);
+    if (visitor) applySavedVisitor(visitor);
+  }
+
   async function removeSavedVisitor(id: string) {
     setVisitors((prev) => prev.filter((v) => v.id !== id));
+    setSelectedVisitorId((current) => (current === id ? "" : current));
     await deleteSavedVisitor(id);
   }
 
   return (
     <form action={createPass} className="flex flex-col gap-5">
       {visitors.length > 0 ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
           <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
             <Star className="h-4 w-4 text-accent" aria-hidden="true" />
             Saved visitors
           </span>
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-            {visitors.map((visitor) => (
-              <div
-                key={visitor.id}
-                className="flex shrink-0 items-center gap-2 rounded-[20px] border border-navy/15 bg-white py-2 pl-4 pr-2 text-sm font-medium text-navy"
-              >
-                <button type="button" onClick={() => applySavedVisitor(visitor)} className="whitespace-nowrap">
+          <div className="relative">
+            <select
+              value={selectedVisitorId}
+              onChange={(e) => handleSelectVisitor(e.target.value)}
+              className={`${inputClass} w-full appearance-none pr-11`}
+            >
+              <option value="">Choose a saved visitor...</option>
+              {visitors.map((visitor) => (
+                <option key={visitor.id} value={visitor.id}>
                   {visitor.full_name}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeSavedVisitor(visitor.id)}
-                  aria-label={`Forget ${visitor.full_name}`}
-                  className="flex h-6 w-6 items-center justify-center rounded-full text-navy/40 active:bg-navy/5"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            ))}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+              aria-hidden="true"
+            />
           </div>
+          {selectedVisitorId ? (
+            <button
+              type="button"
+              onClick={() => removeSavedVisitor(selectedVisitorId)}
+              className="self-start text-sm font-semibold text-danger"
+            >
+              Forget this visitor
+            </button>
+          ) : null}
         </div>
       ) : null}
 
