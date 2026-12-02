@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { withToast } from "@/lib/toast-redirect";
 
 export async function cancelPass(passId: string) {
   const { profile } = await requireProfile();
@@ -18,5 +18,5 @@ export async function cancelPass(passId: string) {
     .eq("id", passId)
     .eq("resident_id", profile.id);
 
-  revalidatePath("/resident");
+  redirect(withToast("/resident", "success", "Pass cancelled"));
 }

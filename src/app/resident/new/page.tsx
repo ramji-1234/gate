@@ -39,7 +39,7 @@ export default async function NewPassPage({
 
       <div className="flex flex-1 flex-col px-6 py-6">
         {error ? (
-          <p className="mb-4 flex items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+          <p className="mb-4 flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             {error}
           </p>

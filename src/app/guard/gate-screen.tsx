@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, CheckCircle2, Delete, Phone, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, Delete, Loader2, Phone, XCircle } from "lucide-react";
 import {
   checkCode,
   confirmEntry,
@@ -14,6 +14,7 @@ import { REASON_LABELS } from "@/lib/gate-check";
 import { describeValidWindow, formatHarareDate, formatTime12h } from "@/lib/time";
 import { QrScanner } from "./qr-scanner";
 import { Button } from "@/components/button";
+import { useToast } from "@/components/toast-provider";
 
 type Mode = "keypad" | "scanning" | "checking" | "result" | "no_code";
 
@@ -28,6 +29,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
   const [selectedHouseId, setSelectedHouseId] = useState("");
   const [contacts, setContacts] = useState<HouseContact[] | null>(null);
+  const { showToast } = useToast();
 
   async function submitCode(value: string) {
     setMode("checking");
@@ -68,6 +70,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
   async function handleDecision(decision: "allow" | "deny") {
     if (result?.status !== "valid") return;
+    const visitorName = result.pass.visitor_name;
     setConfirming(true);
     const res = await confirmEntry(result.pass.id, decision);
     setConfirming(false);
@@ -75,6 +78,10 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       setConfirmError(res.message);
       return;
     }
+    showToast(
+      decision === "allow" ? "success" : "error",
+      decision === "allow" ? `Entry logged for ${visitorName}` : `Entry denied for ${visitorName}`,
+    );
     resetToKeypad();
   }
 
@@ -158,7 +165,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       const pass = result.pass;
       return (
         <div className="flex flex-1 flex-col gap-5">
-          <div className="rounded-[20px] bg-success p-6 text-white">
+          <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-success p-6 text-white">
             <p className="flex items-center gap-2 text-2xl font-bold">
               <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
               Access approved
@@ -186,7 +193,9 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           </div>
 
           {confirmError ? (
-            <p className="rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{confirmError}</p>
+            <p className="animate-[banner-in_0.2s_ease-out] rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+              {confirmError}
+            </p>
           ) : null}
 
           <Button
@@ -220,7 +229,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
     return (
       <div className="flex flex-1 flex-col gap-5">
-        <div className="rounded-[20px] bg-danger p-6 text-center text-white">
+        <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-danger p-6 text-center text-white">
           <p className="flex items-center justify-center gap-2 text-2xl font-bold">
             <XCircle className="h-7 w-7" aria-hidden="true" />
             Access denied
@@ -248,8 +257,17 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         ))}
       </div>
 
-      {confirmError ? <p className="text-center text-sm font-medium text-danger">{confirmError}</p> : null}
-      {mode === "checking" ? <p className="text-sm font-medium text-navy/60">Checking...</p> : null}
+      {confirmError ? (
+        <p className="animate-[banner-in_0.2s_ease-out] text-center text-sm font-medium text-danger">
+          {confirmError}
+        </p>
+      ) : null}
+      {mode === "checking" ? (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-navy/60">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          Checking...
+        </p>
+      ) : null}
 
       <div className="grid w-full max-w-xs grid-cols-3 gap-3">
         {KEYS.map((key, i) =>

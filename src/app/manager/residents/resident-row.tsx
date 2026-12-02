@@ -5,6 +5,7 @@ import { Home, Mail, Phone, Trash2 } from "lucide-react";
 import { removeResident, updateResident } from "./actions";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { useToast } from "@/components/toast-provider";
 
 type House = { id: string; label: string };
 type Resident = {
@@ -20,12 +21,14 @@ const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text
 export function ResidentRow({ resident, houses }: { resident: Resident; houses: House[] }) {
   const [editing, setEditing] = useState(false);
   const [, startTransition] = useTransition();
+  const { showToast } = useToast();
   const houseLabel = houses.find((h) => h.id === resident.house_id)?.label ?? "No house";
 
   function saveEdit(formData: FormData) {
     startTransition(async () => {
       await updateResident(resident.id, formData);
       setEditing(false);
+      showToast("success", "Resident details updated");
     });
   }
 
@@ -95,7 +98,10 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
           title={`Remove ${resident.full_name}?`}
           description="This deletes their login entirely. They won't be able to sign in again, and this can't be undone."
           confirmLabel="Remove"
-          onConfirm={() => removeResident(resident.id)}
+          onConfirm={async () => {
+            await removeResident(resident.id);
+            showToast("success", `${resident.full_name} removed`);
+          }}
         />
       </div>
     </li>

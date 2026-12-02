@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/auth";
 import { normalizePhone } from "@/lib/phone";
 import { generatePassCode } from "@/lib/pass-code";
 import { harareToday } from "@/lib/time";
+import { withToast } from "@/lib/toast-redirect";
 
 export async function createPass(formData: FormData) {
   const { profile } = await requireProfile();
@@ -124,7 +125,7 @@ export async function createPass(formData: FormData) {
             { onConflict: "resident_id,full_name" },
           );
       }
-      redirect(`/resident/passes/${data.id}`);
+      redirect(withToast(`/resident/passes/${data.id}`, "success", `Pass created for ${visitorName}`));
     }
 
     // 23505 = Postgres unique_violation: another active pass in this

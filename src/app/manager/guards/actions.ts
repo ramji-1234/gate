@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { normalizePhone } from "@/lib/phone";
 import { createPerson, friendlyAdminError, removePerson, validateCreatePersonInput } from "@/lib/manager-people";
+import { withToast } from "@/lib/toast-redirect";
 
 async function requireManager() {
   const { profile } = await requireProfile();
@@ -43,7 +44,7 @@ export async function addGuard(formData: FormData) {
     redirect(`/manager/guards?error=${encodeURIComponent(result.message)}`);
   }
 
-  revalidatePath("/manager/guards");
+  redirect(withToast("/manager/guards", "success", `${input.fullName} added as a guard`));
 }
 
 export async function updateGuard(profileId: string, formData: FormData) {

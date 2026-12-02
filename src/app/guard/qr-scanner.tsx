@@ -56,12 +56,14 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div id={ELEMENT_ID} className="w-full max-w-xs overflow-hidden rounded-2xl bg-black" />
-      {error ? <p className="text-center text-sm font-medium text-danger">{error}</p> : null}
+      <div id={ELEMENT_ID} className="w-full max-w-xs overflow-hidden rounded-[20px] bg-black" />
+      {error ? (
+        <p className="animate-[banner-in_0.2s_ease-out] text-center text-sm font-medium text-danger">{error}</p>
+      ) : null}
       <button
         type="button"
         onClick={onClose}
-        className="h-12 rounded-xl border border-navy/20 px-6 text-base font-semibold text-navy"
+        className="h-12 rounded-[20px] border border-navy/20 px-6 text-base font-semibold text-navy"
       >
         Cancel
       </button>

@@ -251,6 +251,14 @@ A round of polish on top of the five milestones:
   *shown* changed.)
 - Signing out, and removing a resident's or guard's account, now ask
   "are you sure?" first, since the account one can't be undone.
+- **Animated feedback everywhere**: every button that does something
+  (signing in, creating a pass, adding a resident, letting a visitor in)
+  shows a spinner while it is working, so it is always clear something
+  is happening rather than the screen just sitting there. A small
+  toast notification slides in to confirm success (signed in, pass
+  created, resident added, entry logged, and so on) and fades out on
+  its own a few seconds later. Error messages (wrong password, a form
+  left blank, a denied entry) animate in too, instead of just appearing.
 
 **On the "who's on duty" question**: there is currently no way to know
 which guard is on duty right now. The log shows who checked someone in

@@ -4,6 +4,7 @@ import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/button";
+import { SubmitTextButton } from "@/components/submit-text-button";
 import { ManagerNav } from "../manager-nav";
 import { addHouse, addResident, deleteHouse } from "./actions";
 import { ResidentRow } from "./resident-row";
@@ -41,7 +42,7 @@ export default async function ResidentsPage({
       <ManagerNav />
 
       {error ? (
-        <p className="flex items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+        <p className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </p>
@@ -59,14 +60,13 @@ export default async function ResidentsPage({
             {houseList.map((house) => (
               <li key={house.id} className="flex items-center gap-2 rounded-full bg-bg px-3 py-2 text-sm text-navy">
                 {house.label}
-                <form action={deleteHouse.bind(null, house.id)}>
-                  <button
-                    type="submit"
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-danger"
+                <form action={deleteHouse.bind(null, house.id, house.label)}>
+                  <SubmitTextButton
+                    className="h-5 w-5 rounded-full text-danger"
                     aria-label={`Delete ${house.label}`}
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  </SubmitTextButton>
                 </form>
               </li>
             ))}

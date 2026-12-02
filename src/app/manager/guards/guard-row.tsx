@@ -5,6 +5,7 @@ import { Mail, Phone, Trash2 } from "lucide-react";
 import { removeGuard, updateGuard } from "./actions";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { useToast } from "@/components/toast-provider";
 
 type Guard = {
   id: string;
@@ -18,11 +19,13 @@ const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text
 export function GuardRow({ guard }: { guard: Guard }) {
   const [editing, setEditing] = useState(false);
   const [, startTransition] = useTransition();
+  const { showToast } = useToast();
 
   function saveEdit(formData: FormData) {
     startTransition(async () => {
       await updateGuard(guard.id, formData);
       setEditing(false);
+      showToast("success", "Guard details updated");
     });
   }
 
@@ -75,7 +78,10 @@ export function GuardRow({ guard }: { guard: Guard }) {
           title={`Remove ${guard.full_name}?`}
           description="This deletes their login entirely. They won't be able to sign in again, and this can't be undone."
           confirmLabel="Remove"
-          onConfirm={() => removeGuard(guard.id)}
+          onConfirm={async () => {
+            await removeGuard(guard.id);
+            showToast("success", `${guard.full_name} removed`);
+          }}
         />
       </div>
     </li>

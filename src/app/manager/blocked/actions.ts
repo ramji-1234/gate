@@ -1,9 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { withToast } from "@/lib/toast-redirect";
 
 async function requireManager() {
   const { profile } = await requireProfile();
@@ -37,12 +37,12 @@ export async function addBlocked(formData: FormData) {
     redirect(`/manager/blocked?error=${encodeURIComponent("Could not add that entry. Please try again.")}`);
   }
 
-  revalidatePath("/manager/blocked");
+  redirect(withToast("/manager/blocked", "success", `${visitorName ?? vehiclePlate} blocked`));
 }
 
 export async function removeBlocked(entryId: string) {
   const manager = await requireManager();
   const supabase = await createClient();
   await supabase.from("blocked_list").delete().eq("id", entryId).eq("estate_id", manager.estate_id);
-  revalidatePath("/manager/blocked");
+  redirect(withToast("/manager/blocked", "success", "Removed from blocked list"));
 }

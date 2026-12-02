@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { normalizePhone } from "@/lib/phone";
 import { createPerson, friendlyAdminError, removePerson, validateCreatePersonInput } from "@/lib/manager-people";
+import { withToast } from "@/lib/toast-redirect";
 
 async function requireManager() {
   const { profile } = await requireProfile();
@@ -31,10 +32,10 @@ export async function addHouse(formData: FormData) {
     redirect(`/manager/residents?error=${encodeURIComponent(message)}`);
   }
 
-  revalidatePath("/manager/residents");
+  redirect(withToast("/manager/residents", "success", `${label} added`));
 }
 
-export async function deleteHouse(houseId: string) {
+export async function deleteHouse(houseId: string, houseLabel: string) {
   const manager = await requireManager();
   const supabase = await createClient();
   const { error } = await supabase.from("houses").delete().eq("id", houseId).eq("estate_id", manager.estate_id);
@@ -45,7 +46,7 @@ export async function deleteHouse(houseId: string) {
     );
   }
 
-  revalidatePath("/manager/residents");
+  redirect(withToast("/manager/residents", "success", `${houseLabel} removed`));
 }
 
 export async function addResident(formData: FormData) {
@@ -76,7 +77,7 @@ export async function addResident(formData: FormData) {
     redirect(`/manager/residents?error=${encodeURIComponent(result.message)}`);
   }
 
-  revalidatePath("/manager/residents");
+  redirect(withToast("/manager/residents", "success", `${input.fullName} added as a resident`));
 }
 
 export async function updateResident(profileId: string, formData: FormData) {

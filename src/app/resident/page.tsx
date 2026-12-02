@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { RoleShell } from "@/components/role-shell";
 import { LinkButton } from "@/components/link-button";
 import { PassCodeChip } from "@/components/pass-code-chip";
+import { SubmitTextButton } from "@/components/submit-text-button";
 import { computeDisplayStatus, STATUS_LABELS, type DisplayStatus } from "@/lib/pass-status";
 import { formatHarareDateShort, formatHarareDateTime, formatTime12h, harareToday } from "@/lib/time";
 import { cancelPass } from "./actions";
@@ -78,9 +79,9 @@ function PassCard({ pass, lastArrival }: { pass: PassRow & { display: DisplaySta
 
       {pass.display === "active" || pass.display === "upcoming" ? (
         <form action={cancelPass.bind(null, pass.id)}>
-          <button type="submit" className="text-sm font-semibold text-danger active:opacity-70">
+          <SubmitTextButton className="text-sm font-semibold text-danger active:opacity-70">
             Cancel this pass
-          </button>
+          </SubmitTextButton>
         </form>
       ) : null}
     </li>

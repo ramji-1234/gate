@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { withToast } from "@/lib/toast-redirect";
 
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
@@ -18,11 +19,11 @@ export async function signIn(formData: FormData) {
     redirect(`/login?error=${encodeURIComponent("Email or password is not correct")}`);
   }
 
-  redirect("/");
+  redirect(withToast("/", "success", "Signed in successfully"));
 }
 
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/login");
+  redirect(withToast("/login", "success", "Signed out"));
 }

@@ -4,6 +4,7 @@ import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/button";
+import { SubmitTextButton } from "@/components/submit-text-button";
 import { ManagerNav } from "../manager-nav";
 import { addBlocked, removeBlocked } from "./actions";
 
@@ -34,7 +35,7 @@ export default async function BlockedPage({
       <ManagerNav />
 
       {error ? (
-        <p className="flex items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+        <p className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </p>
@@ -92,9 +93,9 @@ export default async function BlockedPage({
                   {entry.reason ? <p className="text-sm text-navy/60">{entry.reason}</p> : null}
                 </div>
                 <form action={removeBlocked.bind(null, entry.id)}>
-                  <button type="submit" className="text-sm font-semibold text-danger active:opacity-70">
+                  <SubmitTextButton className="text-sm font-semibold text-danger active:opacity-70">
                     Remove
-                  </button>
+                  </SubmitTextButton>
                 </form>
               </div>
             </li>
