@@ -69,7 +69,7 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Phone</span>
-            <input name="phone" defaultValue={guard.phone ?? ""} className={inputClass} />
+            <input name="phone" type="tel" inputMode="tel" defaultValue={guard.phone ?? ""} className={inputClass} />
             {fieldErrors.phone ? <span className="text-xs text-danger">{fieldErrors.phone}</span> : null}
           </label>
           <div className="flex gap-2">

@@ -83,6 +83,8 @@ export function AddResidentForm({ houses }: { houses: House[] }) {
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-navy">Phone (optional)</span>
         <input
+          type="tel"
+          inputMode="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="077 123 4567"

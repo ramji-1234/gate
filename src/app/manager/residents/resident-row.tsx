@@ -55,7 +55,7 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Phone</span>
-            <input name="phone" defaultValue={resident.phone ?? ""} className={inputClass} />
+            <input name="phone" type="tel" inputMode="tel" defaultValue={resident.phone ?? ""} className={inputClass} />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">House</span>

@@ -54,6 +54,8 @@ export function ContactDetailsForm({ email: initialEmail, phone: initialPhone }:
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-navy">Phone</span>
         <input
+          type="tel"
+          inputMode="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="077 123 4567"

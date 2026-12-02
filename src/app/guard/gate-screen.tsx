@@ -240,7 +240,8 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Visitor&apos;s phone</span>
             <input
-              type="text"
+              type="tel"
+              inputMode="tel"
               value={manualVisitorPhone}
               onChange={(e) => setManualVisitorPhone(e.target.value)}
               placeholder="077 123 4567"
