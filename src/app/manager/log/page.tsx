@@ -74,25 +74,31 @@ export default async function LogPage({
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <Avatar
-                      src={row.pass?.resident?.avatar_url}
+                      src={row.pass?.resident?.avatar_url ?? row.approved_by?.avatar_url}
                       size={28}
                       fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
                     />
                     <div>
-                      <p className="text-base font-semibold text-navy">{row.pass?.visitor_name ?? "Unknown code"}</p>
+                      <p className="text-base font-semibold text-navy">
+                        {row.pass?.visitor_name ?? row.visitor_name ?? "Unknown code"}
+                      </p>
                       {row.pass?.resident ? (
                         <p className="text-xs text-navy/50">Created by {row.pass.resident.full_name}</p>
+                      ) : row.approved_by ? (
+                        <p className="text-xs text-navy/50">
+                          Manual entry · approved by {row.approved_by.full_name}
+                        </p>
                       ) : null}
                     </div>
                   </div>
                   <p className="flex items-center gap-1.5 text-sm text-navy/60">
                     <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    {row.pass?.house?.label ?? "No house"}
+                    {row.pass?.house?.label ?? row.house?.label ?? "No house"}
                   </p>
-                  {row.pass?.vehicle_plate ? (
+                  {(row.pass?.vehicle_plate ?? row.vehicle_plate) ? (
                     <p className="flex items-center gap-1.5 text-sm text-navy/60">
                       <Car className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      {row.pass.vehicle_plate}
+                      {row.pass?.vehicle_plate ?? row.vehicle_plate}
                     </p>
                   ) : null}
                   {row.pass?.code ? (
@@ -101,14 +107,16 @@ export default async function LogPage({
                       {row.pass.code}
                     </p>
                   ) : null}
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-navy/50">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-navy/50">
                     <Avatar
                       src={row.guard?.avatar_url}
                       size={16}
                       fallback={<ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                     />
-                    {row.guard?.full_name ?? "Unknown"} · {formatHarareDateTime(row.time_in)}
-                  </p>
+                    <span>
+                      {row.guard?.full_name ?? "Unknown"} · {formatHarareDateTime(row.time_in)}
+                    </span>
+                  </div>
                   {row.result === "denied" ? (
                     <p className="flex items-center gap-1.5 text-xs text-danger">
                       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

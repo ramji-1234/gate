@@ -12,6 +12,9 @@ type ShiftLogRow = {
   result: "allowed" | "denied";
   reason: string | null;
   time_in: string;
+  visitor_name: string | null;
+  vehicle_plate: string | null;
+  house: { label: string } | null;
   pass: { visitor_name: string; vehicle_plate: string | null; house: { label: string } | null } | null;
 };
 
@@ -39,7 +42,9 @@ export default async function ShiftLogPage() {
   if (shift) {
     let query = supabase
       .from("entry_log")
-      .select("id, result, reason, time_in, pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label))")
+      .select(
+        "id, result, reason, time_in, visitor_name, vehicle_plate, house:houses(label), pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label))",
+      )
       .eq("estate_id", profile.estate_id)
       .eq("guard_id", profile.id)
       .gte("time_in", shift.started_at)
@@ -90,16 +95,19 @@ export default async function ShiftLogPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex flex-col gap-1">
                         <p className="text-base font-semibold text-navy">
-                          {row.pass?.visitor_name ?? "Unknown code"}
+                          {row.pass?.visitor_name ?? row.visitor_name ?? "Unknown code"}
                         </p>
+                        {!row.pass && row.visitor_name ? (
+                          <p className="text-xs text-navy/50">Manual entry</p>
+                        ) : null}
                         <p className="flex items-center gap-1.5 text-sm text-navy/60">
                           <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          {row.pass?.house?.label ?? "No house"}
+                          {row.pass?.house?.label ?? row.house?.label ?? "No house"}
                         </p>
-                        {row.pass?.vehicle_plate ? (
+                        {(row.pass?.vehicle_plate ?? row.vehicle_plate) ? (
                           <p className="flex items-center gap-1.5 text-sm text-navy/60">
                             <Car className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            {row.pass.vehicle_plate}
+                            {row.pass?.vehicle_plate ?? row.vehicle_plate}
                           </p>
                         ) : null}
                         <p className="text-xs font-medium text-navy/50">{formatHarareClockTime(row.time_in)}</p>

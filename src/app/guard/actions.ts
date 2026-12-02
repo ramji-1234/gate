@@ -194,15 +194,70 @@ export async function listHouses(): Promise<HouseOption[]> {
   return data ?? [];
 }
 
-export type HouseContact = { full_name: string; phone: string | null };
+export type HouseContact = { id: string; full_name: string; phone: string | null };
 
 export async function getHouseContacts(houseId: string): Promise<HouseContact[]> {
   await requireGuard();
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("full_name, phone")
+    .select("id, full_name, phone")
     .eq("house_id", houseId)
     .eq("role", "resident");
   return data ?? [];
+}
+
+export type ManualEntryResult = { ok: true } | { ok: false; message: string };
+
+// Logged only after the guard has called the resident directly and the
+// resident verbally approved the visitor - used when there's no code to
+// check, not as a guard's own unilateral override.
+export async function logManualEntry(input: {
+  houseId: string;
+  approvedByProfileId: string;
+  visitorName: string;
+  vehiclePlate: string;
+  decision: "allow" | "deny";
+}): Promise<ManualEntryResult> {
+  const profile = await requireGuard();
+  const visitorName = input.visitorName.trim();
+  if (!visitorName) {
+    return { ok: false, message: "Enter the visitor's name." };
+  }
+
+  const supabase = await createClient();
+
+  const { data: house } = await supabase
+    .from("houses")
+    .select("id")
+    .eq("id", input.houseId)
+    .eq("estate_id", profile.estate_id)
+    .maybeSingle();
+  if (!house) {
+    return { ok: false, message: "That house could not be found." };
+  }
+
+  const { data: approver } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", input.approvedByProfileId)
+    .eq("house_id", input.houseId)
+    .eq("role", "resident")
+    .maybeSingle();
+  if (!approver) {
+    return { ok: false, message: "Could not confirm that resident. Please try again." };
+  }
+
+  await supabase.from("entry_log").insert({
+    estate_id: profile.estate_id,
+    guard_id: profile.id,
+    house_id: input.houseId,
+    approved_by: input.approvedByProfileId,
+    visitor_name: visitorName,
+    vehicle_plate: input.vehiclePlate.trim() || null,
+    result: input.decision === "allow" ? "allowed" : "denied",
+    reason: input.decision === "deny" ? "Denied by guard (resident approved, manual entry)" : null,
+  });
+
+  return { ok: true };
 }

@@ -6,6 +6,10 @@ export type LogRow = {
   result: "allowed" | "denied";
   reason: string | null;
   time_in: string;
+  visitor_name: string | null;
+  vehicle_plate: string | null;
+  house: { label: string } | null;
+  approved_by: { full_name: string; avatar_url: string | null } | null;
   pass:
     | {
         code: string;
@@ -26,7 +30,7 @@ export async function fetchLogRows(estateId: string, from: string, to: string, q
   const { data } = await supabase
     .from("entry_log")
     .select(
-      "id, result, reason, time_in, pass:visitor_passes(code, visitor_name, vehicle_plate, house:houses(label), resident:profiles(full_name, avatar_url)), guard:profiles(full_name, avatar_url)",
+      "id, result, reason, time_in, visitor_name, vehicle_plate, house:houses(label), approved_by:profiles!entry_log_approved_by_fkey(full_name, avatar_url), pass:visitor_passes(code, visitor_name, vehicle_plate, house:houses(label), resident:profiles(full_name, avatar_url)), guard:profiles!entry_log_guard_id_fkey(full_name, avatar_url)",
     )
     .eq("estate_id", estateId)
     .gte("time_in", start)
@@ -41,9 +45,9 @@ export async function fetchLogRows(estateId: string, from: string, to: string, q
 
   return rows.filter(
     (row) =>
-      row.pass?.visitor_name.toLowerCase().includes(needle) ||
-      row.pass?.house?.label.toLowerCase().includes(needle) ||
-      row.pass?.code.toLowerCase().includes(needle) ||
+      (row.pass?.visitor_name ?? row.visitor_name ?? "").toLowerCase().includes(needle) ||
+      (row.pass?.house?.label ?? row.house?.label ?? "").toLowerCase().includes(needle) ||
+      (row.pass?.code ?? "").toLowerCase().includes(needle) ||
       row.guard?.full_name.toLowerCase().includes(needle),
   );
 }

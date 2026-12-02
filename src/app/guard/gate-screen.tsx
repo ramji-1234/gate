@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, CheckCircle2, Delete, Phone, ScrollText, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, Delete, Phone, PhoneCall, ScrollText, XCircle } from "lucide-react";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import {
   checkCode,
   confirmEntry,
   getHouseContacts,
+  logManualEntry,
   type CheckCodeResult,
   type HouseContact,
   type HouseOption,
@@ -31,6 +32,11 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
   const [selectedHouseId, setSelectedHouseId] = useState("");
   const [contacts, setContacts] = useState<HouseContact[] | null>(null);
+  const [approvingContact, setApprovingContact] = useState<HouseContact | null>(null);
+  const [manualVisitorName, setManualVisitorName] = useState("");
+  const [manualVehiclePlate, setManualVehiclePlate] = useState("");
+  const [manualSubmitting, setManualSubmitting] = useState(false);
+  const [manualError, setManualError] = useState<string | null>(null);
   const { showToast } = useToast();
 
   async function submitCode(value: string) {
@@ -90,9 +96,48 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   async function selectHouse(houseId: string) {
     setSelectedHouseId(houseId);
     setContacts(null);
+    setApprovingContact(null);
     if (houseId) {
       setContacts(await getHouseContacts(houseId));
     }
+  }
+
+  function startManualEntry(contact: HouseContact) {
+    setApprovingContact(contact);
+    setManualVisitorName("");
+    setManualVehiclePlate("");
+    setManualError(null);
+  }
+
+  async function submitManualEntry(decision: "allow" | "deny") {
+    if (!approvingContact) return;
+    const name = manualVisitorName.trim();
+    if (!name) {
+      setManualError("Enter the visitor's name.");
+      return;
+    }
+    setManualSubmitting(true);
+    setManualError(null);
+    const res = await logManualEntry({
+      houseId: selectedHouseId,
+      approvedByProfileId: approvingContact.id,
+      visitorName: name,
+      vehiclePlate: manualVehiclePlate,
+      decision,
+    });
+    setManualSubmitting(false);
+    if (!res.ok) {
+      setManualError(res.message);
+      return;
+    }
+    showToast(
+      decision === "allow" ? "success" : "error",
+      decision === "allow" ? `Entry logged for ${name}` : `Entry denied for ${name}`,
+    );
+    setSelectedHouseId("");
+    setContacts(null);
+    setApprovingContact(null);
+    setMode("keypad");
   }
 
   if (mode === "scanning") {
@@ -104,11 +149,69 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   if (mode === "no_code") {
+    if (approvingContact) {
+      return (
+        <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4">
+          <h2 className="text-lg font-bold text-navy">Log entry for {approvingContact.full_name}</h2>
+          <p className="text-sm text-navy/60">
+            Only log this after {approvingContact.full_name} has confirmed by phone that the visitor should be let
+            in.
+          </p>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-navy">Visitor&apos;s name</span>
+            <input
+              type="text"
+              value={manualVisitorName}
+              onChange={(e) => setManualVisitorName(e.target.value)}
+              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-navy">Vehicle plate (optional)</span>
+            <input
+              type="text"
+              value={manualVehiclePlate}
+              onChange={(e) => setManualVehiclePlate(e.target.value)}
+              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy"
+            />
+          </label>
+
+          {manualError ? (
+            <p className="animate-[banner-in_0.2s_ease-out] text-sm font-medium text-danger">{manualError}</p>
+          ) : null}
+
+          <Button
+            variant="success"
+            size="lg"
+            loading={manualSubmitting}
+            loadingText="Logging entry..."
+            onClick={() => submitManualEntry("allow")}
+          >
+            Let in and log entry
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="border-danger text-danger"
+            loading={manualSubmitting}
+            onClick={() => submitManualEntry("deny")}
+          >
+            Deny entry
+          </Button>
+          <Button variant="ghost" size="md" onClick={() => setApprovingContact(null)}>
+            Back
+          </Button>
+        </div>
+      );
+    }
+
     return (
-      <div className="flex flex-1 flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4">
         <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
         <p className="text-sm text-navy/60">
-          Call them below and ask for the visitor&apos;s 6-digit code. Then come back here and type it in.
+          Call them below and ask for the visitor&apos;s 6-digit code. Then come back here and type it in. If they
+          don&apos;t have a code but approve the visitor by phone, you can log the entry manually below.
         </p>
         {houses.length === 0 ? (
           <p className="text-sm text-navy/60">No houses have been set up for this estate yet.</p>
@@ -132,8 +235,8 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             <p className="text-sm text-navy/60">No residents found for this house.</p>
           ) : (
             <ul className="flex flex-col gap-2">
-              {contacts.map((c, i) => (
-                <li key={i} className="rounded-[20px] bg-white p-4 shadow-sm">
+              {contacts.map((c) => (
+                <li key={c.id} className="flex flex-col gap-2 rounded-[20px] bg-white p-4 shadow-sm">
                   <p className="text-base font-semibold text-navy">{c.full_name}</p>
                   {c.phone ? (
                     <a href={`tel:${c.phone}`} className="flex items-center gap-1.5 text-lg font-bold text-accent">
@@ -143,6 +246,14 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                   ) : (
                     <p className="text-sm text-navy/50">No phone number on file.</p>
                   )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    icon={<PhoneCall className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => startManualEntry(c)}
+                  >
+                    They approved by phone, log entry
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -169,7 +280,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     if (result.status === "valid") {
       const pass = result.pass;
       return (
-        <div className="flex flex-1 flex-col gap-5">
+        <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-5">
           <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-success p-6 text-white">
             <p className="flex items-center gap-2 text-2xl font-bold">
               <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
@@ -233,7 +344,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     const windowText = result.status === "denied" && result.window ? describeValidWindow(result.window) : null;
 
     return (
-      <div className="flex flex-1 flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-5">
         <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-danger p-6 text-center text-white">
           <p className="flex items-center justify-center gap-2 text-2xl font-bold">
             <XCircle className="h-7 w-7" aria-hidden="true" />

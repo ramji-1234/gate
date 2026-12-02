@@ -21,6 +21,10 @@ type VisitRow = {
   result: "allowed" | "denied";
   reason: string | null;
   time_in: string;
+  visitor_name: string | null;
+  vehicle_plate: string | null;
+  house: { label: string } | null;
+  approved_by: { full_name: string; avatar_url: string | null } | null;
   pass:
     | {
         visitor_name: string;
@@ -45,7 +49,7 @@ export default async function ManagerHome() {
     supabase
       .from("entry_log")
       .select(
-        "id, result, reason, time_in, pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label), resident:profiles(full_name, avatar_url)), guard:profiles(full_name, avatar_url)",
+        "id, result, reason, time_in, visitor_name, vehicle_plate, house:houses(label), approved_by:profiles!entry_log_approved_by_fkey(full_name, avatar_url), pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label), resident:profiles(full_name, avatar_url)), guard:profiles!entry_log_guard_id_fkey(full_name, avatar_url)",
       )
       .eq("estate_id", profile.estate_id)
       .gte("time_in", chartRangeStart)
@@ -161,37 +165,43 @@ export default async function ManagerHome() {
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <Avatar
-                      src={visit.pass?.resident?.avatar_url}
+                      src={visit.pass?.resident?.avatar_url ?? visit.approved_by?.avatar_url}
                       size={28}
                       fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
                     />
                     <div>
                       <p className="text-base font-semibold text-navy">
-                        {visit.pass?.visitor_name ?? "Unknown code"}
+                        {visit.pass?.visitor_name ?? visit.visitor_name ?? "Unknown code"}
                       </p>
                       {visit.pass?.resident ? (
                         <p className="text-xs text-navy/50">Created by {visit.pass.resident.full_name}</p>
+                      ) : visit.approved_by ? (
+                        <p className="text-xs text-navy/50">
+                          Manual entry · approved by {visit.approved_by.full_name}
+                        </p>
                       ) : null}
                     </div>
                   </div>
                   <p className="flex items-center gap-1.5 text-sm text-navy/60">
                     <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    {visit.pass?.house?.label ?? "No house"}
+                    {visit.pass?.house?.label ?? visit.house?.label ?? "No house"}
                   </p>
-                  {visit.pass?.vehicle_plate ? (
+                  {(visit.pass?.vehicle_plate ?? visit.vehicle_plate) ? (
                     <p className="flex items-center gap-1.5 text-sm text-navy/60">
                       <Car className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      {visit.pass.vehicle_plate}
+                      {visit.pass?.vehicle_plate ?? visit.vehicle_plate}
                     </p>
                   ) : null}
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-navy/50">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-navy/50">
                     <Avatar
                       src={visit.guard?.avatar_url}
                       size={16}
                       fallback={<ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                     />
-                    {visit.guard?.full_name ?? "Unknown guard"} · {formatHarareClockTime(visit.time_in)}
-                  </p>
+                    <span>
+                      {visit.guard?.full_name ?? "Unknown guard"} · {formatHarareClockTime(visit.time_in)}
+                    </span>
+                  </div>
                 </div>
                 <span
                   className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${
