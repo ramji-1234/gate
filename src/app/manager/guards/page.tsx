@@ -2,7 +2,7 @@ import { Shield, UserPlus } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AddGuardForm } from "./add-guard-form";
-import { GuardRow } from "./guard-row";
+import { GuardsList } from "./guards-list";
 import { formatHarareClockTime } from "@/lib/time";
 
 export default async function GuardsPage() {
@@ -20,7 +20,9 @@ export default async function GuardsPage() {
   ]);
 
   const guardList = guards ?? [];
-  const onDutySince = new Map((openShifts ?? []).map((s) => [s.guard_id, formatHarareClockTime(s.started_at)]));
+  const onDutySince = Object.fromEntries(
+    (openShifts ?? []).map((s) => [s.guard_id, formatHarareClockTime(s.started_at)]),
+  );
 
   return (
     <>
@@ -39,11 +41,7 @@ export default async function GuardsPage() {
       {guardList.length === 0 ? (
         <p className="text-sm text-navy/60">No guards yet.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {guardList.map((guard) => (
-            <GuardRow key={guard.id} guard={guard} onDutySince={onDutySince.get(guard.id)} />
-          ))}
-        </ul>
+        <GuardsList guards={guardList} onDutySince={onDutySince} />
       )}
     </>
   );

@@ -3,7 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { HousesSection } from "./houses-section";
 import { AddResidentForm } from "./add-resident-form";
-import { ResidentRow } from "./resident-row";
+import { ResidentsList } from "./residents-list";
 
 export default async function ResidentsPage() {
   const { profile } = await requireProfile();
@@ -54,11 +54,7 @@ export default async function ResidentsPage() {
       {residentList.length === 0 ? (
         <p className="text-sm text-navy/60">No residents yet.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {residentList.map((resident) => (
-            <ResidentRow key={resident.id} resident={resident} houses={houseList} />
-          ))}
-        </ul>
+        <ResidentsList residents={residentList} houses={houseList} />
       )}
     </>
   );
