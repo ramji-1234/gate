@@ -1,7 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import { AlertCircle, CheckCircle2, PhoneCall, ShieldCheck, User, XCircle } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
 import { formatHarareDateTime } from "@/lib/time";
+import { GateApprovalCard } from "./gate-approval-card";
 
 export type GateApprovalRow = {
   id: string;
@@ -20,9 +24,18 @@ function reasonLabel(reason: string | null): string {
 // Visitors a resident approved (or turned away) by phone at the gate, with
 // no code involved. Shown separately from passes since these were never
 // passes to begin with - "Approved at the gate" makes that distinction
-// clear instead of looking like a missing or broken pass.
-export function GateApprovalList({ approvals }: { approvals: GateApprovalRow[] }) {
-  if (approvals.length === 0) {
+// clear instead of looking like a missing or broken pass. Swipe one right
+// to dismiss it from this screen only; it stays in the manager/guard logs.
+export function GateApprovalList({
+  approvals,
+  onDismiss,
+}: {
+  approvals: GateApprovalRow[];
+  onDismiss: (entryId: string) => Promise<void>;
+}) {
+  const [items, setItems] = useState(approvals);
+
+  if (items.length === 0) {
     return null;
   }
 
@@ -33,8 +46,14 @@ export function GateApprovalList({ approvals }: { approvals: GateApprovalRow[] }
         Approved at the gate
       </h2>
       <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {approvals.map((entry) => (
-          <li key={entry.id} className="flex flex-col gap-2 rounded-[20px] bg-white p-4 shadow-sm">
+        {items.map((entry) => (
+          <GateApprovalCard
+            key={entry.id}
+            onSwiped={() => {
+              setItems((prev) => prev.filter((e) => e.id !== entry.id));
+              onDismiss(entry.id);
+            }}
+          >
             <div className="flex items-start justify-between gap-3">
               <p className="text-base font-semibold text-navy">Guest: {entry.visitor_name}</p>
               <span
@@ -70,7 +89,7 @@ export function GateApprovalList({ approvals }: { approvals: GateApprovalRow[] }
               <span>You approved by phone</span>
               <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </div>
-          </li>
+          </GateApprovalCard>
         ))}
       </ul>
     </section>

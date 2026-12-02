@@ -20,3 +20,20 @@ export async function cancelPass(passId: string) {
 
   redirect(withToast("/resident", "success", "Pass cancelled"));
 }
+
+// Swiping away a gate-approval card only hides it from this resident's own
+// home screen - it stays in the manager log and the guard's shift log
+// exactly as before.
+export async function dismissGateApproval(entryId: string) {
+  const { profile } = await requireProfile();
+  if (profile.role !== "resident") {
+    redirect("/");
+  }
+
+  const supabase = await createClient();
+  await supabase
+    .from("entry_log")
+    .update({ resident_dismissed: true })
+    .eq("id", entryId)
+    .eq("approved_by", profile.id);
+}

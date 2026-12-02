@@ -5,9 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 import { RoleShell } from "@/components/role-shell";
 import { LinkButton } from "@/components/link-button";
 import { computeDisplayStatus } from "@/lib/pass-status";
-import { harareToday } from "@/lib/time";
+import { harareDayRangeUtc, harareToday } from "@/lib/time";
 import { ResidentPassList } from "./pass-list";
 import { GateApprovalList } from "./gate-approval-list";
+import { dismissGateApproval } from "./actions";
 
 export default async function ResidentHome() {
   const { profile, estateName } = await requireProfile();
@@ -47,6 +48,9 @@ export default async function ResidentHome() {
 
   // Visits the resident approved by phone rather than with a code - these
   // have no pass of their own, so they're fetched and shown separately.
+  // Only today's: a resident doesn't need to see these piling up forever,
+  // and they can swipe any one away sooner anyway.
+  const { start: todayStart, end: todayEnd } = harareDayRangeUtc(today);
   const { data: approvals } = await supabase
     .from("entry_log")
     .select(
@@ -54,6 +58,9 @@ export default async function ResidentHome() {
     )
     .eq("approved_by", profile.id)
     .is("pass_id", null)
+    .eq("resident_dismissed", false)
+    .gte("time_in", todayStart)
+    .lt("time_in", todayEnd)
     .order("time_in", { ascending: false })
     .limit(6);
 
@@ -78,7 +85,7 @@ export default async function ResidentHome() {
         New visitor pass
       </LinkButton>
 
-      <GateApprovalList approvals={approvalRows} />
+      <GateApprovalList approvals={approvalRows} onDismiss={dismissGateApproval} />
 
       <ResidentPassList rows={rows} lastArrivalByPass={lastArrivalByPass} />
     </RoleShell>
