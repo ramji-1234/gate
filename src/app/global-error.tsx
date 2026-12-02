@@ -32,10 +32,17 @@ export default function GlobalError({
             textAlign: "center",
           }}
         >
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Something went wrong</h1>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/icon-192.png" alt="" width={56} height={56} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/wordmark.png" alt="Vaultex" width={180} height={67} style={{ marginTop: -4 }} />
+          <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0, marginTop: 8 }}>Something went wrong</h1>
           <p style={{ maxWidth: 400, margin: 0 }}>
             Please reload the page. If this keeps happening, contact your estate manager.
           </p>
+          {error.digest ? (
+            <p style={{ fontSize: 12, color: "#061a2e99", margin: 0 }}>Reference: {error.digest}</p>
+          ) : null}
           <button
             type="button"
             onClick={() => reset()}
