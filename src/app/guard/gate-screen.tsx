@@ -386,7 +386,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                   icon={<Check className="h-4 w-4" aria-hidden="true" />}
                   onClick={() => chooseApprover("allow")}
                 >
-                  Approved by phone, log entry
+                  Approved, log entry
                 </Button>
               ) : (
                 <p className="rounded-[20px] bg-white px-4 py-3 text-center text-sm text-navy/60 shadow-sm">
