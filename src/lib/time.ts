@@ -4,8 +4,38 @@
 // Harare, not wherever the server happens to be.
 const HARARE_TZ = "Africa/Harare";
 
+// The Harare calendar date (YYYY-MM-DD) a given instant falls on.
+export function harareDateOf(instant: Date | string): string {
+  const date = typeof instant === "string" ? new Date(instant) : instant;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: HARARE_TZ }).format(date);
+}
+
 export function harareToday(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: HARARE_TZ }).format(new Date());
+  return harareDateOf(new Date());
+}
+
+// A Harare calendar date `days` before today, e.g. harareDaysAgo(7) a week ago.
+export function harareDaysAgo(days: number): string {
+  const d = new Date(`${harareToday()}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - days);
+  return harareDateOf(d);
+}
+
+// "Good morning" / "Good afternoon" / "Good evening", based on the current
+// hour in Harare. Used for the time-aware greeting in the app header.
+export function harareGreeting(): string {
+  const hour = parseInt(harareNowTime().split(":")[0], 10);
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+// A short weekday name for a Harare calendar date, e.g. "Mon". Used for
+// compact chart axis labels.
+export function harareWeekdayShort(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: HARARE_TZ, weekday: "short" }).format(
+    new Date(`${isoDate}T00:00:00Z`),
+  );
 }
 
 export function formatHarareDate(isoDate: string): string {

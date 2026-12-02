@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,10 +11,12 @@ export type Profile = {
   phone: string | null;
 };
 
-// Call this at the top of a page that requires someone to be logged in.
-// Sends them to /login if they are not, and returns their profile (role,
-// estate, house) plus the signed-in email.
-export async function requireProfile() {
+// Call this at the top of a page (or layout) that requires someone to be
+// logged in. Sends them to /login if they are not, and returns their
+// profile (role, estate, house) plus the signed-in email. Wrapped in
+// cache() so a layout and its page can both call it without doubling the
+// database round trips: React dedupes repeat calls within one request.
+export const requireProfile = cache(async function requireProfile() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -42,4 +45,4 @@ export async function requireProfile() {
     profile: profile as Profile,
     estateName: estate?.name ?? "",
   };
-}
+});

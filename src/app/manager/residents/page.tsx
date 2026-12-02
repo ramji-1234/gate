@@ -1,11 +1,8 @@
-import { redirect } from "next/navigation";
 import { AlertCircle, Home, UserPlus, Users, X } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
-import { RoleShell } from "@/components/role-shell";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/button";
 import { SubmitTextButton } from "@/components/submit-text-button";
-import { ManagerNav } from "../manager-nav";
 import { addHouse, addResident, deleteHouse } from "./actions";
 import { ResidentRow } from "./resident-row";
 
@@ -16,10 +13,7 @@ export default async function ResidentsPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const { profile, estateName } = await requireProfile();
-  if (profile.role !== "manager") {
-    redirect(`/${profile.role}`);
-  }
+  const { profile } = await requireProfile();
 
   const { error } = await searchParams;
   const supabase = await createClient();
@@ -38,9 +32,7 @@ export default async function ResidentsPage({
   const residentList = residents ?? [];
 
   return (
-    <RoleShell badge="Manager" fullName={profile.full_name} estateName={estateName}>
-      <ManagerNav />
-
+    <>
       {error ? (
         <p className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -138,6 +130,6 @@ export default async function ResidentsPage({
           ))}
         </ul>
       )}
-    </RoleShell>
+    </>
   );
 }

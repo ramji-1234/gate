@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Ban, LayoutDashboard, ScrollText, Shield, Users } from "lucide-react";
+import { Ban, Loader2, LayoutDashboard, ScrollText, Shield, Users, type LucideIcon } from "lucide-react";
 
 const LINKS = [
   { href: "/manager", label: "Dashboard", icon: LayoutDashboard },
@@ -12,6 +12,18 @@ const LINKS = [
   { href: "/manager/blocked", label: "Blocked", icon: Ban },
 ];
 
+// Swaps to a spinner while this link's navigation is pending, so tapping a
+// tab always shows something changed right away instead of appearing to do
+// nothing until the next page is ready.
+function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+  ) : (
+    <Icon className="h-4 w-4" aria-hidden="true" />
+  );
+}
+
 export function ManagerNav() {
   const pathname = usePathname();
 
@@ -19,16 +31,15 @@ export function ManagerNav() {
     <nav className="-mx-6 flex gap-2 overflow-x-auto border-b border-navy/10 px-6 pb-3">
       {LINKS.map((link) => {
         const active = link.href === "/manager" ? pathname === "/manager" : pathname.startsWith(link.href);
-        const Icon = link.icon;
         return (
           <Link
             key={link.href}
             href={link.href}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-transform duration-100 active:scale-95 ${
               active ? "bg-navy text-white" : "bg-white text-navy"
             }`}
           >
-            <Icon className="h-4 w-4" aria-hidden="true" />
+            <NavIcon icon={link.icon} />
             {link.label}
           </Link>
         );

@@ -260,11 +260,35 @@ A round of polish on top of the five milestones:
   its own a few seconds later. Error messages (wrong password, a form
   left blank, a denied entry) animate in too, instead of just appearing.
 
-**On the "who's on duty" question**: there is currently no way to know
-which guard is on duty right now. The log shows who checked someone in
-*after the fact*, but nothing tracks who's at the gate at this moment.
-A simple fix would be an on/off-duty toggle each guard sets themselves,
-shown live on the manager's dashboard; this hasn't been built yet.
+## Dashboard and navigation refresh
+
+A further round of polish, focused on the manager's dashboard and the feel
+of moving between its tabs:
+
+- **The manager dashboard is now an actual dashboard.** Three stat tiles
+  (let in today, denied today, total today), an "on duty right now" card,
+  and a 7-day allowed/denied chart sit above the visit list, so the whole
+  picture is visible without scrolling. "Today's visits" itself shows only
+  the 6 most recent and links to "View all" in the Log tab, so a busy day
+  doesn't turn the dashboard into a long scroll.
+- **Who's on duty**: a guard signing in opens a "shift"; signing out (or
+  signing in again, in case they forgot to sign out last time) closes it.
+  The dashboard's "on duty right now" card and a badge on each guard's row
+  in the Guards tab both read from this, so a manager can see who is
+  currently signed in and since when. It is a simple proxy, not a real
+  clock-in system: if a guard's phone dies or the app is closed without
+  signing out, they keep showing as on duty until their next sign-in.
+- **Switching tabs now shows an immediate response.** Tapping Dashboard,
+  Log, Residents, Guards or Blocked instantly presses in and, if the next
+  page takes a moment, shows a spinner in that tab and a skeleton in place
+  of the content, instead of appearing to do nothing.
+- **Log filters now read day-month-year** ("2 Nov 2026") instead of
+  whatever format the browser's own date picker happens to show, while
+  still using the native date picker underneath. The same fix applies to
+  the dates on the "new visitor pass" form.
+- **A time-aware welcome**: every role's header now reads "Good morning",
+  "Good afternoon" or "Good evening" (Harare time) followed by the
+  person's name, in italics, instead of just stating their name.
 
 ## Project status
 

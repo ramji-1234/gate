@@ -1,10 +1,19 @@
-import { redirect } from "next/navigation";
-import { Car, CheckCircle2, Home, ShieldCheck, XCircle } from "lucide-react";
+import { Car, CheckCircle2, ClipboardList, Home, ShieldCheck, XCircle } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
-import { RoleShell } from "@/components/role-shell";
 import { createClient } from "@/lib/supabase/server";
-import { formatHarareClockTime, harareDayRangeUtc, harareToday } from "@/lib/time";
-import { ManagerNav } from "./manager-nav";
+import { LinkButton } from "@/components/link-button";
+import { VisitsChart, type VisitsChartDay } from "@/components/visits-chart";
+import {
+  formatHarareClockTime,
+  harareDateOf,
+  harareDayRangeUtc,
+  harareDaysAgo,
+  harareToday,
+  harareWeekdayShort,
+} from "@/lib/time";
+
+const VISITS_PREVIEW_COUNT = 6;
+const CHART_DAYS = 7;
 
 type VisitRow = {
   id: string;
@@ -16,55 +25,117 @@ type VisitRow = {
 };
 
 export default async function ManagerHome() {
-  const { profile, estateName } = await requireProfile();
-
-  if (profile.role !== "manager") {
-    redirect(`/${profile.role}`);
-  }
+  const { profile } = await requireProfile();
 
   const supabase = await createClient();
-  const { start, end } = harareDayRangeUtc(harareToday());
+  const today = harareToday();
+  const chartStart = harareDaysAgo(CHART_DAYS - 1);
+  const { start: todayStart, end: todayEnd } = harareDayRangeUtc(today);
+  const { start: chartRangeStart } = harareDayRangeUtc(chartStart);
 
-  const { data } = await supabase
-    .from("entry_log")
-    .select(
-      "id, result, reason, time_in, pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label)), guard:profiles(full_name)",
-    )
-    .eq("estate_id", profile.estate_id)
-    .gte("time_in", start)
-    .lt("time_in", end)
-    .order("time_in", { ascending: false });
+  const [{ data: weekRows }, { data: openShifts }] = await Promise.all([
+    supabase
+      .from("entry_log")
+      .select(
+        "id, result, reason, time_in, pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label)), guard:profiles(full_name)",
+      )
+      .eq("estate_id", profile.estate_id)
+      .gte("time_in", chartRangeStart)
+      .lt("time_in", todayEnd)
+      .order("time_in", { ascending: false }),
+    supabase
+      .from("shifts")
+      .select("started_at, guard:profiles(full_name)")
+      .eq("estate_id", profile.estate_id)
+      .is("ended_at", null)
+      .order("started_at", { ascending: true }),
+  ]);
 
-  const visits = (data ?? []) as unknown as VisitRow[];
-  const allowedCount = visits.filter((v) => v.result === "allowed").length;
-  const deniedCount = visits.filter((v) => v.result === "denied").length;
+  const weekVisits = (weekRows ?? []) as unknown as VisitRow[];
+  const todaysVisits = weekVisits.filter((v) => v.time_in >= todayStart && v.time_in < todayEnd);
+  const allowedCount = todaysVisits.filter((v) => v.result === "allowed").length;
+  const deniedCount = todaysVisits.filter((v) => v.result === "denied").length;
+
+  const chartCounts = new Map<string, { allowed: number; denied: number }>();
+  for (const visit of weekVisits) {
+    const dayIso = harareDateOf(visit.time_in);
+    const bucket = chartCounts.get(dayIso) ?? { allowed: 0, denied: 0 };
+    if (visit.result === "allowed") bucket.allowed += 1;
+    else bucket.denied += 1;
+    chartCounts.set(dayIso, bucket);
+  }
+
+  const chartDays: VisitsChartDay[] = Array.from({ length: CHART_DAYS }, (_, i) => {
+    const dateIso = harareDaysAgo(CHART_DAYS - 1 - i);
+    const counts = chartCounts.get(dateIso) ?? { allowed: 0, denied: 0 };
+    return { dateIso, label: harareWeekdayShort(dateIso), ...counts };
+  });
+
+  const onDuty = (openShifts ?? []) as unknown as { started_at: string; guard: { full_name: string } | null }[];
+
+  const visitsToShow = todaysVisits.slice(0, VISITS_PREVIEW_COUNT);
+  const extraVisits = todaysVisits.length - visitsToShow.length;
 
   return (
-    <RoleShell badge="Manager" fullName={profile.full_name} estateName={estateName}>
-      <ManagerNav />
-
-      <div className="grid grid-cols-2 gap-3">
+    <>
+      <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col items-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
           <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />
-          <p className="text-3xl font-bold text-success">{allowedCount}</p>
-          <p className="text-sm text-navy/60">Let in today</p>
+          <p className="text-2xl font-bold text-success">{allowedCount}</p>
+          <p className="text-xs text-navy/60">Let in today</p>
         </div>
         <div className="flex flex-col items-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
           <XCircle className="h-6 w-6 text-danger" aria-hidden="true" />
-          <p className="text-3xl font-bold text-danger">{deniedCount}</p>
-          <p className="text-sm text-navy/60">Denied today</p>
+          <p className="text-2xl font-bold text-danger">{deniedCount}</p>
+          <p className="text-xs text-navy/60">Denied today</p>
+        </div>
+        <div className="flex flex-col items-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
+          <ClipboardList className="h-6 w-6 text-accent" aria-hidden="true" />
+          <p className="text-2xl font-bold text-navy">{todaysVisits.length}</p>
+          <p className="text-xs text-navy/60">Total today</p>
         </div>
       </div>
 
-      <h2 className="text-lg font-bold text-navy">Today&apos;s visits</h2>
+      <div className="rounded-[20px] bg-white p-4 shadow-sm">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-navy">
+          <ShieldCheck className="h-4 w-4 text-navy/50" aria-hidden="true" />
+          On duty right now
+        </h2>
+        {onDuty.length === 0 ? (
+          <p className="text-sm text-navy/60">No guard is currently signed in.</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {onDuty.map((shift, i) => (
+              <li key={i} className="text-sm text-navy">
+                <span className="font-semibold">{shift.guard?.full_name ?? "Unknown guard"}</span>{" "}
+                <span className="text-navy/60">since {formatHarareClockTime(shift.started_at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
-      {visits.length === 0 ? (
+      <div className="rounded-[20px] bg-white p-4 shadow-sm">
+        <h2 className="mb-3 text-sm font-bold text-navy">Last 7 days</h2>
+        <VisitsChart days={chartDays} />
+      </div>
+
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold text-navy">Today&apos;s visits</h2>
+        {extraVisits > 0 ? (
+          <LinkButton href={`/manager/log?from=${today}&to=${today}`} variant="ghost" size="sm" fullWidth={false}>
+            View all {todaysVisits.length}
+          </LinkButton>
+        ) : null}
+      </div>
+
+      {visitsToShow.length === 0 ? (
         <div className="rounded-[20px] border border-dashed border-navy/20 bg-white p-6 text-center">
           <p className="text-base font-semibold text-navy">No visits yet today.</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
-          {visits.map((visit) => (
+          {visitsToShow.map((visit) => (
             <li key={visit.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
@@ -96,6 +167,6 @@ export default async function ManagerHome() {
           ))}
         </ul>
       )}
-    </RoleShell>
+    </>
   );
 }

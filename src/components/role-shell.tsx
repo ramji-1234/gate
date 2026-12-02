@@ -2,6 +2,7 @@ import { Home, LogOut, ShieldCheck, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
 import { ConfirmDialog } from "./confirm-dialog";
+import { harareGreeting } from "@/lib/time";
 
 const BADGE_ICONS: Record<string, typeof Home> = {
   Resident: Home,
@@ -33,7 +34,9 @@ export function RoleShell({
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-accent">{badge}</p>
-            <h1 className="text-xl font-bold leading-tight">{fullName}</h1>
+            <h1 className="text-xl font-bold italic leading-tight">
+              {harareGreeting()}, {fullName}
+            </h1>
             <p className="text-sm text-white/70">
               {estateName}
               {extra ? ` · ${extra}` : ""}

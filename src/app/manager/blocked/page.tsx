@@ -1,11 +1,8 @@
-import { redirect } from "next/navigation";
 import { AlertCircle, Ban, Car, User } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
-import { RoleShell } from "@/components/role-shell";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/button";
 import { SubmitTextButton } from "@/components/submit-text-button";
-import { ManagerNav } from "../manager-nav";
 import { addBlocked, removeBlocked } from "./actions";
 
 const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text-base text-navy";
@@ -15,10 +12,7 @@ export default async function BlockedPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const { profile, estateName } = await requireProfile();
-  if (profile.role !== "manager") {
-    redirect(`/${profile.role}`);
-  }
+  const { profile } = await requireProfile();
 
   const { error } = await searchParams;
   const supabase = await createClient();
@@ -31,9 +25,7 @@ export default async function BlockedPage({
   const blockedList = blocked ?? [];
 
   return (
-    <RoleShell badge="Manager" fullName={profile.full_name} estateName={estateName}>
-      <ManagerNav />
-
+    <>
       {error ? (
         <p className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -102,6 +94,6 @@ export default async function BlockedPage({
           ))}
         </ul>
       )}
-    </RoleShell>
+    </>
   );
 }

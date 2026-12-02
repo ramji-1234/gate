@@ -1,10 +1,14 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   formatHarareClockTime,
   formatHarareDateShort,
   formatHarareDateTime,
   formatTime12h,
+  harareDateOf,
   harareDayRangeUtc,
+  harareDaysAgo,
+  harareGreeting,
+  harareWeekdayShort,
 } from "@/lib/time";
 
 describe("harareDayRangeUtc", () => {
@@ -57,5 +61,53 @@ describe("formatHarareDateTime", () => {
   test("combines a short date with a 12-hour time", () => {
     // 10:30 UTC on 2 Dec 2026 is 12:30 PM in Harare (UTC+2)
     expect(formatHarareDateTime("2026-12-02T10:30:00Z")).toBe("2 Dec 2026, 12:30 PM");
+  });
+});
+
+describe("harareDateOf", () => {
+  test("gives the Harare calendar date for an instant", () => {
+    // 23:30 UTC on 1 Dec is already 1:30 AM on 2 Dec in Harare (UTC+2)
+    expect(harareDateOf("2026-12-01T23:30:00Z")).toBe("2026-12-02");
+  });
+});
+
+describe("harareDaysAgo", () => {
+  test("subtracts whole calendar days from today", () => {
+    const sevenDaysAgo = harareDaysAgo(7);
+    const { start: todayStart } = harareDayRangeUtc(harareDateOf(new Date()));
+    const { start: sevenDaysAgoStart } = harareDayRangeUtc(sevenDaysAgo);
+    const diffDays = (new Date(todayStart).getTime() - new Date(sevenDaysAgoStart).getTime()) / 86_400_000;
+    expect(diffDays).toBe(7);
+  });
+});
+
+describe("harareWeekdayShort", () => {
+  test("gives a short weekday name", () => {
+    // 2 Dec 2026 is a Wednesday
+    expect(harareWeekdayShort("2026-12-02")).toBe("Wed");
+  });
+});
+
+describe("harareGreeting", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("is a morning greeting before noon in Harare", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T08:00:00Z")); // 10:00 in Harare
+    expect(harareGreeting()).toBe("Good morning");
+  });
+
+  test("is an afternoon greeting from noon to 5pm in Harare", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T11:00:00Z")); // 13:00 in Harare
+    expect(harareGreeting()).toBe("Good afternoon");
+  });
+
+  test("is an evening greeting after 5pm in Harare", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T16:00:00Z")); // 18:00 in Harare
+    expect(harareGreeting()).toBe("Good evening");
   });
 });

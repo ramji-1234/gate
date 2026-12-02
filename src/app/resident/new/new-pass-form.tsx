@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Car, Phone, Star, User, X } from "lucide-react";
 import { createPass, deleteSavedVisitor } from "./actions";
 import { Button } from "@/components/button";
+import { DateField } from "@/components/date-field";
 
 type SavedVisitor = {
   id: string;
@@ -138,18 +139,18 @@ export function NewPassForm({ savedVisitors }: { savedVisitors: SavedVisitor[] }
       {passType === "one_visit" ? (
         <label className="flex flex-col gap-1">
           <span className="text-sm font-semibold text-navy">Visit date</span>
-          <input name="visit_date" type="date" required className={inputClass} />
+          <DateField name="visit_date" required className="h-14 px-4 text-lg" />
         </label>
       ) : (
         <>
           <div className="flex gap-3">
             <label className="flex flex-1 flex-col gap-1">
               <span className="text-sm font-semibold text-navy">From date</span>
-              <input name="valid_from" type="date" required className={inputClass} />
+              <DateField name="valid_from" required className="h-14 px-4 text-lg" />
             </label>
             <label className="flex flex-1 flex-col gap-1">
               <span className="text-sm font-semibold text-navy">To date</span>
-              <input name="valid_until" type="date" required className={inputClass} />
+              <DateField name="valid_until" required className="h-14 px-4 text-lg" />
             </label>
           </div>
 

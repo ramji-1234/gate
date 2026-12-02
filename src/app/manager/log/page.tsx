@@ -1,19 +1,11 @@
-import { redirect } from "next/navigation";
 import { AlertCircle, Car, Download, Hash, Home, Search, ShieldCheck } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
-import { RoleShell } from "@/components/role-shell";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
-import { ManagerNav } from "../manager-nav";
+import { DateField } from "@/components/date-field";
 import { fetchLogRows } from "./query";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
-import { formatHarareDateTime, harareToday } from "@/lib/time";
-
-function daysAgoIso(days: number): string {
-  const d = new Date(`${harareToday()}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - days);
-  return d.toISOString().slice(0, 10);
-}
+import { formatHarareDateTime, harareDaysAgo, harareToday } from "@/lib/time";
 
 function reasonLabel(reason: string | null): string {
   if (!reason) return "";
@@ -27,13 +19,10 @@ export default async function LogPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string; q?: string }>;
 }) {
-  const { profile, estateName } = await requireProfile();
-  if (profile.role !== "manager") {
-    redirect(`/${profile.role}`);
-  }
+  const { profile } = await requireProfile();
 
   const params = await searchParams;
-  const from = params.from || daysAgoIso(30);
+  const from = params.from || harareDaysAgo(30);
   const to = params.to || harareToday();
   const q = params.q || "";
 
@@ -42,18 +31,16 @@ export default async function LogPage({
   const exportHref = `/manager/log/export?from=${from}&to=${to}&q=${encodeURIComponent(q)}`;
 
   return (
-    <RoleShell badge="Manager" fullName={profile.full_name} estateName={estateName}>
-      <ManagerNav />
-
+    <>
       <form className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
         <div className="flex gap-3">
           <label className="flex flex-1 flex-col gap-1">
             <span className="text-sm font-semibold text-navy">From</span>
-            <input type="date" name="from" defaultValue={from} className={inputClass} />
+            <DateField name="from" defaultValue={from} />
           </label>
           <label className="flex flex-1 flex-col gap-1">
             <span className="text-sm font-semibold text-navy">To</span>
-            <input type="date" name="to" defaultValue={to} className={inputClass} />
+            <DateField name="to" defaultValue={to} />
           </label>
         </div>
         <label className="flex flex-col gap-1">
@@ -124,6 +111,6 @@ export default async function LogPage({
           ))}
         </ul>
       )}
-    </RoleShell>
+    </>
   );
 }

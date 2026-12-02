@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Mail, Phone, Trash2 } from "lucide-react";
+import { Mail, Phone, ShieldCheck, Trash2 } from "lucide-react";
 import { removeGuard, updateGuard } from "./actions";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -16,7 +16,7 @@ type Guard = {
 
 const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text-base text-navy";
 
-export function GuardRow({ guard }: { guard: Guard }) {
+export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: string }) {
   const [editing, setEditing] = useState(false);
   const [, startTransition] = useTransition();
   const { showToast } = useToast();
@@ -56,7 +56,15 @@ export function GuardRow({ guard }: { guard: Guard }) {
 
   return (
     <li className="rounded-[20px] bg-white p-4 shadow-sm">
-      <p className="text-base font-semibold text-navy">{guard.full_name}</p>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-base font-semibold text-navy">{guard.full_name}</p>
+        {onDutySince ? (
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            On duty since {onDutySince}
+          </span>
+        ) : null}
+      </div>
       <p className="flex items-center gap-1.5 text-sm text-navy/60">
         <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {guard.email}
