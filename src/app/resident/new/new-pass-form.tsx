@@ -53,7 +53,7 @@ export function NewPassForm({ savedVisitors }: { savedVisitors: SavedVisitor[] }
             <Star className="h-4 w-4 text-accent" aria-hidden="true" />
             Saved visitors
           </span>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
             {visitors.map((visitor) => (
               <div
                 key={visitor.id}

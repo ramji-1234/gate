@@ -154,7 +154,7 @@ export function ResidentPassList({
         />
       </div>
 
-      <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
+      <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
         {TABS.map((t) => (
           <button
             key={t.value}

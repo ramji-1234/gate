@@ -25,7 +25,7 @@ export function ManagerNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="-mx-6 flex gap-2 overflow-x-auto border-b border-navy/10 px-6 pb-3">
+    <nav className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto border-b border-navy/10 px-6 pb-3">
       {LINKS.map((link) => {
         const active = link.href === "/manager" ? pathname === "/manager" : pathname.startsWith(link.href);
         return (

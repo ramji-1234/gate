@@ -26,6 +26,18 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* For horizontally scrollable tab/chip rows: some browsers render a
+   scrollbar track that clips the bottom of rounded pill buttons unless
+   the scrollbar itself is hidden. Scrolling still works, it's just invisible. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 ::selection {
   background: var(--color-accent);
   color: white;
