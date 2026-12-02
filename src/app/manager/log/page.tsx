@@ -63,7 +63,7 @@ export default async function LogPage({
             Filter
           </Button>
           <LinkButton href={exportHref} variant="outline" icon={<Download className="h-5 w-5" aria-hidden="true" />}>
-            Download CSV
+            Download
           </LinkButton>
         </div>
       </form>
