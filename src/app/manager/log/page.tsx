@@ -72,25 +72,9 @@ export default async function LogPage({
             <li key={row.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <Avatar
-                      src={row.pass?.resident?.avatar_url ?? row.approved_by?.avatar_url}
-                      size={28}
-                      fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
-                    />
-                    <div>
-                      <p className="text-base font-semibold text-navy">
-                        {row.pass?.visitor_name ?? row.visitor_name ?? "Unknown code"}
-                      </p>
-                      {row.pass?.resident ? (
-                        <p className="text-xs text-navy/50">Created by {row.pass.resident.full_name}</p>
-                      ) : row.approved_by ? (
-                        <p className="text-xs text-navy/50">
-                          Manual entry · approved by {row.approved_by.full_name}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
+                  <p className="text-base font-semibold text-navy">
+                    Guest: {row.pass?.visitor_name ?? row.visitor_name ?? "Unknown code"}
+                  </p>
                   <p className="flex items-center gap-1.5 text-sm text-navy/60">
                     <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {row.pass?.house?.label ?? row.house?.label ?? "No house"}
@@ -128,6 +112,27 @@ export default async function LogPage({
                       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {reasonLabel(row.reason)}
                     </p>
+                  ) : null}
+                  {row.pass?.resident ? (
+                    <div className="flex items-center justify-end gap-1.5 self-end text-xs font-medium text-navy/50">
+                      <span>Created by</span>
+                      <Avatar
+                        src={row.pass.resident.avatar_url}
+                        size={16}
+                        fallback={<User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                      />
+                      <span>{row.pass.resident.full_name}</span>
+                    </div>
+                  ) : row.approved_by ? (
+                    <div className="flex items-center justify-end gap-1.5 self-end text-xs font-medium text-navy/50">
+                      <span>Manual entry · approved by</span>
+                      <Avatar
+                        src={row.approved_by.avatar_url}
+                        size={16}
+                        fallback={<User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                      />
+                      <span>{row.approved_by.full_name}</span>
+                    </div>
                   ) : null}
                 </div>
                 <span

@@ -7,6 +7,7 @@ import { LinkButton } from "@/components/link-button";
 import { computeDisplayStatus } from "@/lib/pass-status";
 import { harareToday } from "@/lib/time";
 import { ResidentPassList } from "./pass-list";
+import { GateApprovalList } from "./gate-approval-list";
 
 export default async function ResidentHome() {
   const { profile, estateName } = await requireProfile();
@@ -44,6 +45,27 @@ export default async function ResidentHome() {
     }
   }
 
+  // Visits the resident approved by phone rather than with a code - these
+  // have no pass of their own, so they're fetched and shown separately.
+  const { data: approvals } = await supabase
+    .from("entry_log")
+    .select(
+      "id, visitor_name, result, reason, time_in, guard:profiles!entry_log_guard_id_fkey(full_name, avatar_url)",
+    )
+    .eq("approved_by", profile.id)
+    .is("pass_id", null)
+    .order("time_in", { ascending: false })
+    .limit(10);
+
+  const approvalRows = (approvals ?? []) as unknown as {
+    id: string;
+    visitor_name: string;
+    result: "allowed" | "denied";
+    reason: string | null;
+    time_in: string;
+    guard: { full_name: string; avatar_url: string | null } | null;
+  }[];
+
   return (
     <RoleShell
       badge="Resident"
@@ -57,6 +79,8 @@ export default async function ResidentHome() {
       </LinkButton>
 
       <ResidentPassList rows={rows} lastArrivalByPass={lastArrivalByPass} />
+
+      <GateApprovalList approvals={approvalRows} />
     </RoleShell>
   );
 }

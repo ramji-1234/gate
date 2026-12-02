@@ -172,6 +172,14 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       setManualError("Enter the visitor's name.");
       return;
     }
+    if (!manualVisitorPhone.trim()) {
+      setManualError("Enter the visitor's phone number.");
+      return;
+    }
+    if (!manualVehiclePlate.trim()) {
+      setManualError("Enter the vehicle's plate number.");
+      return;
+    }
     setManualSubmitting(true);
     setManualError(null);
     const res = await logManualEntry({
@@ -227,7 +235,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Visitor&apos;s phone (optional)</span>
+            <span className="text-sm font-semibold text-navy">Visitor&apos;s phone</span>
             <input
               type="text"
               value={manualVisitorPhone}
@@ -237,7 +245,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Vehicle plate (optional)</span>
+            <span className="text-sm font-semibold text-navy">Vehicle plate</span>
             <input
               type="text"
               value={manualVehiclePlate}

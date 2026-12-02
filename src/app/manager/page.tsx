@@ -176,25 +176,9 @@ export default async function ManagerHome() {
             <li key={visit.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <Avatar
-                      src={visit.pass?.resident?.avatar_url ?? visit.approved_by?.avatar_url}
-                      size={28}
-                      fallback={<User className="h-3.5 w-3.5 text-navy/40" aria-hidden="true" />}
-                    />
-                    <div>
-                      <p className="text-base font-semibold text-navy">
-                        {visit.pass?.visitor_name ?? visit.visitor_name ?? "Unknown code"}
-                      </p>
-                      {visit.pass?.resident ? (
-                        <p className="text-xs text-navy/50">Created by {visit.pass.resident.full_name}</p>
-                      ) : visit.approved_by ? (
-                        <p className="text-xs text-navy/50">
-                          Manual entry · approved by {visit.approved_by.full_name}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
+                  <p className="text-base font-semibold text-navy">
+                    Guest: {visit.pass?.visitor_name ?? visit.visitor_name ?? "Unknown code"}
+                  </p>
                   <p className="flex items-center gap-1.5 text-sm text-navy/60">
                     <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {visit.pass?.house?.label ?? visit.house?.label ?? "No house"}
@@ -221,6 +205,27 @@ export default async function ManagerHome() {
                       {visit.guard?.full_name ?? "Unknown guard"} · {formatHarareClockTime(visit.time_in)}
                     </span>
                   </div>
+                  {visit.pass?.resident ? (
+                    <div className="flex items-center justify-end gap-1.5 self-end text-xs font-medium text-navy/50">
+                      <span>Created by</span>
+                      <Avatar
+                        src={visit.pass.resident.avatar_url}
+                        size={16}
+                        fallback={<User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                      />
+                      <span>{visit.pass.resident.full_name}</span>
+                    </div>
+                  ) : visit.approved_by ? (
+                    <div className="flex items-center justify-end gap-1.5 self-end text-xs font-medium text-navy/50">
+                      <span>Manual entry · approved by</span>
+                      <Avatar
+                        src={visit.approved_by.avatar_url}
+                        size={16}
+                        fallback={<User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                      />
+                      <span>{visit.approved_by.full_name}</span>
+                    </div>
+                  ) : null}
                 </div>
                 <span
                   className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${

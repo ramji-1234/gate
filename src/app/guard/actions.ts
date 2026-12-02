@@ -228,9 +228,17 @@ export async function logManualEntry(input: {
   }
 
   const rawPhone = input.visitorPhone.trim();
-  const visitorPhone = rawPhone ? normalizePhone(rawPhone) : null;
-  if (rawPhone && !visitorPhone) {
-    return { ok: false, message: "Enter a valid phone number, or leave it blank." };
+  if (!rawPhone) {
+    return { ok: false, message: "Enter the visitor's phone number." };
+  }
+  const visitorPhone = normalizePhone(rawPhone);
+  if (!visitorPhone) {
+    return { ok: false, message: "Enter a valid phone number." };
+  }
+
+  const vehiclePlate = input.vehiclePlate.trim();
+  if (!vehiclePlate) {
+    return { ok: false, message: "Enter the vehicle's plate number." };
   }
 
   const supabase = await createClient();
@@ -263,9 +271,9 @@ export async function logManualEntry(input: {
     approved_by: input.approvedByProfileId,
     visitor_name: visitorName,
     visitor_phone: visitorPhone,
-    vehicle_plate: input.vehiclePlate.trim() || null,
+    vehicle_plate: vehiclePlate,
     result: input.decision === "allow" ? "allowed" : "denied",
-    reason: input.decision === "deny" ? "Denied by guard (resident approved, manual entry)" : null,
+    reason: input.decision === "deny" ? "Turned away after a phone call with the resident" : null,
   });
 
   return { ok: true };
