@@ -1,10 +1,23 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
+import { Calendar, Car, Home, MessageCircle, Phone, User } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatHarareDate, WEEKDAY_NAMES } from "@/lib/time";
+import { PassCodeChip } from "@/components/pass-code-chip";
+import { LinkButton } from "@/components/link-button";
+import { formatHarareDate, formatTime12h, WEEKDAY_NAMES } from "@/lib/time";
 import { buildPassMessage, buildWhatsAppLink } from "@/lib/whatsapp";
+
+function DetailRow({ icon: Icon, label, value }: { icon: typeof User; label: string; value: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <Icon className="mt-0.5 h-5 w-5 shrink-0 text-navy/40" aria-hidden="true" />
+      <p className="text-sm text-navy/80">
+        <span className="font-semibold text-navy">{label}:</span> {value}
+      </p>
+    </div>
+  );
+}
 
 export default async function PassCreatedPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -51,58 +64,55 @@ export default async function PassCreatedPage({ params }: { params: Promise<{ id
 
   return (
     <main className="flex flex-1 flex-col bg-bg">
-      <header className="bg-navy px-6 py-5 text-white">
+      <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
         <h1 className="text-xl font-bold">Pass created</h1>
         <p className="text-sm text-white/70">For {pass.visitor_name}</p>
       </header>
 
       <div className="flex flex-1 flex-col items-center gap-6 px-6 py-8">
-        <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl bg-white p-6 text-center shadow-sm">
+        <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-[20px] bg-white p-6 text-center shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-wide text-navy/60">Access code</p>
-          <p className="font-mono text-5xl font-bold tracking-[0.2em] text-navy">{pass.code}</p>
+          <PassCodeChip code={pass.code} size="lg" />
 
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qrDataUrl} alt={`QR code for ${pass.code}`} width={180} height={180} />
+          <img
+            src={qrDataUrl}
+            alt={`QR code for ${pass.code}`}
+            width={180}
+            height={180}
+            className="rounded-[20px] border border-navy/10 p-2"
+          />
 
-          <div className="w-full border-t border-navy/10 pt-4 text-left text-sm text-navy/80">
-            <p>
-              <span className="font-semibold text-navy">Visitor:</span> {pass.visitor_name}
-            </p>
-            <p>
-              <span className="font-semibold text-navy">Phone:</span> {pass.visitor_phone}
-            </p>
-            {pass.vehicle_plate ? (
-              <p>
-                <span className="font-semibold text-navy">Plate:</span> {pass.vehicle_plate}
-              </p>
-            ) : null}
-            <p>
-              <span className="font-semibold text-navy">House:</span> {houseLabel}
-            </p>
+          <div className="flex w-full flex-col gap-3 border-t border-navy/10 pt-5 text-left">
+            <DetailRow icon={User} label="Visitor" value={pass.visitor_name} />
+            <DetailRow icon={Phone} label="Phone" value={pass.visitor_phone} />
+            {pass.vehicle_plate ? <DetailRow icon={Car} label="Plate" value={pass.vehicle_plate} /> : null}
+            <DetailRow icon={Home} label="House" value={houseLabel} />
             {pass.pass_type === "one_visit" ? (
-              <p>
-                <span className="font-semibold text-navy">Date:</span> {formatHarareDate(pass.valid_from)}
-              </p>
+              <DetailRow icon={Calendar} label="Date" value={formatHarareDate(pass.valid_from)} />
             ) : (
               <>
-                <p>
-                  <span className="font-semibold text-navy">Days:</span>{" "}
-                  {(pass.recurring_days ?? [])
+                <DetailRow
+                  icon={Calendar}
+                  label="Days"
+                  value={(pass.recurring_days ?? [])
                     .slice()
                     .sort((a: number, b: number) => a - b)
                     .map((d: number) => WEEKDAY_NAMES[d])
                     .join(", ")}
-                </p>
-                <p>
-                  <span className="font-semibold text-navy">From:</span> {formatHarareDate(pass.valid_from)}{" "}
-                  <span className="font-semibold text-navy">to</span> {formatHarareDate(pass.valid_until)}
-                </p>
+                />
+                <DetailRow
+                  icon={Calendar}
+                  label="From / to"
+                  value={`${formatHarareDate(pass.valid_from)} to ${formatHarareDate(pass.valid_until)}`}
+                />
               </>
             )}
-            <p>
-              <span className="font-semibold text-navy">Arrival window:</span>{" "}
-              {pass.arrival_time_start.slice(0, 5)} to {pass.arrival_time_end.slice(0, 5)}
-            </p>
+            <DetailRow
+              icon={Calendar}
+              label="Arrival window"
+              value={`${formatTime12h(pass.arrival_time_start)} to ${formatTime12h(pass.arrival_time_end)}`}
+            />
           </div>
         </div>
 
@@ -110,17 +120,15 @@ export default async function PassCreatedPage({ params }: { params: Promise<{ id
           href={whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-14 w-full max-w-sm items-center justify-center rounded-xl bg-success text-lg font-semibold text-white active:bg-success/80"
+          className="flex h-14 w-full max-w-sm items-center justify-center gap-2 rounded-[20px] bg-success text-lg font-semibold text-white active:bg-success/80"
         >
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
           Send on WhatsApp
         </a>
 
-        <Link
-          href="/resident"
-          className="flex h-14 w-full max-w-sm items-center justify-center rounded-xl border border-navy/20 text-lg font-semibold text-navy"
-        >
+        <LinkButton href="/resident" variant="outline" size="lg" className="max-w-sm">
           Done
-        </Link>
+        </LinkButton>
       </div>
     </main>
   );

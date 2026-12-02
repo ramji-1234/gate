@@ -1,10 +1,13 @@
 import { redirect } from "next/navigation";
+import { AlertCircle, Car, Download, Hash, Home, Search, ShieldCheck } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
+import { Button } from "@/components/button";
+import { LinkButton } from "@/components/link-button";
 import { ManagerNav } from "../manager-nav";
 import { fetchLogRows } from "./query";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
-import { harareToday } from "@/lib/time";
+import { formatHarareDateTime, harareToday } from "@/lib/time";
 
 function daysAgoIso(days: number): string {
   const d = new Date(`${harareToday()}T00:00:00Z`);
@@ -17,7 +20,7 @@ function reasonLabel(reason: string | null): string {
   return REASON_LABELS[reason as GateReason] ?? reason;
 }
 
-const inputClass = "h-12 rounded-xl border border-navy/15 bg-white px-3 text-base text-navy";
+const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text-base text-navy";
 
 export default async function LogPage({
   searchParams,
@@ -42,7 +45,7 @@ export default async function LogPage({
     <RoleShell badge="Manager" fullName={profile.full_name} estateName={estateName}>
       <ManagerNav />
 
-      <form className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
+      <form className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
         <div className="flex gap-3">
           <label className="flex flex-1 flex-col gap-1">
             <span className="text-sm font-semibold text-navy">From</span>
@@ -58,48 +61,55 @@ export default async function LogPage({
           <input type="text" name="q" defaultValue={q} className={inputClass} />
         </label>
         <div className="flex gap-3">
-          <button type="submit" className="h-12 flex-1 rounded-xl bg-accent text-base font-semibold text-white">
+          <Button type="submit" icon={<Search className="h-5 w-5" aria-hidden="true" />}>
             Filter
-          </button>
-          <a
-            href={exportHref}
-            className="flex h-12 flex-1 items-center justify-center rounded-xl border border-navy/20 text-base font-semibold text-navy"
-          >
+          </Button>
+          <LinkButton href={exportHref} variant="outline" icon={<Download className="h-5 w-5" aria-hidden="true" />}>
             Download CSV
-          </a>
+          </LinkButton>
         </div>
       </form>
 
-      <p className="text-sm text-navy/60">{rows.length} result{rows.length === 1 ? "" : "s"}</p>
+      <p className="text-sm text-navy/60">
+        {rows.length} result{rows.length === 1 ? "" : "s"}
+      </p>
 
       {rows.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-navy/20 bg-white p-6 text-center">
+        <div className="rounded-[20px] border border-dashed border-navy/20 bg-white p-6 text-center">
           <p className="text-base font-semibold text-navy">No visits match this search.</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map((row) => (
-            <li key={row.id} className="rounded-2xl bg-white p-4 shadow-sm">
+            <li key={row.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="flex flex-col gap-1">
                   <p className="text-base font-semibold text-navy">{row.pass?.visitor_name ?? "Unknown code"}</p>
-                  <p className="text-sm text-navy/60">
+                  <p className="flex items-center gap-1.5 text-sm text-navy/60">
+                    <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {row.pass?.house?.label ?? "No house"}
-                    {row.pass?.vehicle_plate ? ` · ${row.pass.vehicle_plate}` : ""}
-                    {row.pass?.code ? ` · Code ${row.pass.code}` : ""}
                   </p>
-                  <p className="text-xs text-navy/50">
-                    Guard: {row.guard?.full_name ?? "Unknown"} ·{" "}
-                    {new Date(row.time_in).toLocaleString("en-GB", {
-                      timeZone: "Africa/Harare",
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                  {row.pass?.vehicle_plate ? (
+                    <p className="flex items-center gap-1.5 text-sm text-navy/60">
+                      <Car className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {row.pass.vehicle_plate}
+                    </p>
+                  ) : null}
+                  {row.pass?.code ? (
+                    <p className="flex items-center gap-1.5 text-sm text-navy/60">
+                      <Hash className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {row.pass.code}
+                    </p>
+                  ) : null}
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-navy/50">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {row.guard?.full_name ?? "Unknown"} · {formatHarareDateTime(row.time_in)}
                   </p>
                   {row.result === "denied" ? (
-                    <p className="text-xs text-danger">{reasonLabel(row.reason)}</p>
+                    <p className="flex items-center gap-1.5 text-xs text-danger">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {reasonLabel(row.reason)}
+                    </p>
                   ) : null}
                 </div>
                 <span

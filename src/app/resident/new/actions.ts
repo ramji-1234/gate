@@ -25,6 +25,7 @@ export async function createPass(formData: FormData) {
   const passType = String(formData.get("pass_type") ?? "");
   const arrivalStart = String(formData.get("arrival_time_start") ?? "");
   const arrivalEnd = String(formData.get("arrival_time_end") ?? "");
+  const rememberVisitor = formData.get("remember_visitor") === "on";
 
   const errors: string[] = [];
 
@@ -109,6 +110,20 @@ export async function createPass(formData: FormData) {
       .single();
 
     if (!error && data) {
+      if (rememberVisitor) {
+        await supabase
+          .from("saved_visitors")
+          .upsert(
+            {
+              estate_id: profile.estate_id,
+              resident_id: profile.id,
+              full_name: visitorName,
+              phone: visitorPhone,
+              vehicle_plate: vehiclePlate || null,
+            },
+            { onConflict: "resident_id,full_name" },
+          );
+      }
       redirect(`/resident/passes/${data.id}`);
     }
 
@@ -122,4 +137,14 @@ export async function createPass(formData: FormData) {
   }
 
   redirect(`/resident/new?error=${encodeURIComponent("Could not create a unique code, please try again.")}`);
+}
+
+export async function deleteSavedVisitor(savedVisitorId: string) {
+  const { profile } = await requireProfile();
+  if (profile.role !== "resident") {
+    redirect("/");
+  }
+
+  const supabase = await createClient();
+  await supabase.from("saved_visitors").delete().eq("id", savedVisitorId).eq("resident_id", profile.id);
 }

@@ -1,4 +1,13 @@
+import { Home, LogOut, ShieldCheck, Users } from "lucide-react";
+import type { ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
+import { ConfirmDialog } from "./confirm-dialog";
+
+const BADGE_ICONS: Record<string, typeof Home> = {
+  Resident: Home,
+  Guard: ShieldCheck,
+  Manager: Users,
+};
 
 export function RoleShell({
   badge,
@@ -11,27 +20,37 @@ export function RoleShell({
   fullName: string;
   estateName: string;
   extra?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
+  const BadgeIcon = BADGE_ICONS[badge] ?? Home;
+
   return (
     <main className="flex flex-1 flex-col bg-bg">
-      <header className="flex items-center justify-between bg-navy px-6 py-5 text-white">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-accent">{badge}</p>
-          <h1 className="text-xl font-bold">{fullName}</h1>
-          <p className="text-sm text-white/70">
-            {estateName}
-            {extra ? ` · ${extra}` : ""}
-          </p>
+      <header className="flex items-center justify-between bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-white/10">
+            <BadgeIcon className="h-6 w-6 text-accent" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-accent">{badge}</p>
+            <h1 className="text-xl font-bold leading-tight">{fullName}</h1>
+            <p className="text-sm text-white/70">
+              {estateName}
+              {extra ? ` · ${extra}` : ""}
+            </p>
+          </div>
         </div>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="h-11 rounded-lg border border-white/30 px-4 text-sm font-semibold text-white active:bg-white/10"
-          >
-            Sign out
-          </button>
-        </form>
+
+        <ConfirmDialog
+          triggerLabel="Sign out"
+          triggerIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
+          triggerClassName="inline-flex h-11 items-center gap-2 rounded-[20px] border border-white/30 px-4 text-sm font-semibold text-white active:bg-white/10"
+          title="Sign out of GuardU?"
+          description="You'll need to sign in again to continue."
+          confirmLabel="Sign out"
+          confirmVariant="danger"
+          onConfirm={signOut}
+        />
       </header>
 
       <div className="flex flex-1 flex-col gap-4 px-6 py-6">{children}</div>

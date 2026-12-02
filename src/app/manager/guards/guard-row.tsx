@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Mail, Phone, Trash2 } from "lucide-react";
 import { removeGuard, updateGuard } from "./actions";
+import { Button } from "@/components/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 type Guard = {
   id: string;
@@ -10,7 +13,7 @@ type Guard = {
   phone: string | null;
 };
 
-const inputClass = "h-12 rounded-xl border border-navy/15 bg-white px-3 text-base text-navy";
+const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text-base text-navy";
 
 export function GuardRow({ guard }: { guard: Guard }) {
   const [editing, setEditing] = useState(false);
@@ -25,7 +28,7 @@ export function GuardRow({ guard }: { guard: Guard }) {
 
   if (editing) {
     return (
-      <li className="rounded-2xl bg-white p-4 shadow-sm">
+      <li className="rounded-[20px] bg-white p-4 shadow-sm">
         <form action={saveEdit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Name</span>
@@ -36,16 +39,12 @@ export function GuardRow({ guard }: { guard: Guard }) {
             <input name="phone" defaultValue={guard.phone ?? ""} className={inputClass} />
           </label>
           <div className="flex gap-2">
-            <button type="submit" className="h-11 flex-1 rounded-xl bg-accent text-sm font-semibold text-white">
+            <Button type="submit" size="sm">
               Save
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="h-11 flex-1 rounded-xl border border-navy/20 text-sm font-semibold text-navy"
-            >
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       </li>
@@ -53,23 +52,31 @@ export function GuardRow({ guard }: { guard: Guard }) {
   }
 
   return (
-    <li className="rounded-2xl bg-white p-4 shadow-sm">
+    <li className="rounded-[20px] bg-white p-4 shadow-sm">
       <p className="text-base font-semibold text-navy">{guard.full_name}</p>
-      <p className="text-sm text-navy/60">{guard.email}</p>
-      {guard.phone ? <p className="text-sm text-navy/60">{guard.phone}</p> : null}
+      <p className="flex items-center gap-1.5 text-sm text-navy/60">
+        <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        {guard.email}
+      </p>
+      {guard.phone ? (
+        <p className="flex items-center gap-1.5 text-sm text-navy/60">
+          <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {guard.phone}
+        </p>
+      ) : null}
       <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="h-10 flex-1 rounded-xl border border-navy/20 text-sm font-semibold text-navy"
-        >
+        <Button type="button" variant="outline" size="sm" className="flex-1" onClick={() => setEditing(true)}>
           Edit
-        </button>
-        <form action={removeGuard.bind(null, guard.id)} className="flex-1">
-          <button type="submit" className="h-10 w-full rounded-xl border border-danger text-sm font-semibold text-danger">
-            Remove
-          </button>
-        </form>
+        </Button>
+        <ConfirmDialog
+          triggerLabel="Remove"
+          triggerIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+          triggerClassName="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[20px] border-2 border-danger text-sm font-semibold text-danger active:bg-danger/5"
+          title={`Remove ${guard.full_name}?`}
+          description="This deletes their login entirely. They won't be able to sign in again, and this can't be undone."
+          confirmLabel="Remove"
+          onConfirm={() => removeGuard(guard.id)}
+        />
       </div>
     </li>
   );

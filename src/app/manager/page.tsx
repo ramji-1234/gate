@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
+import { Car, CheckCircle2, Home, ShieldCheck, XCircle } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { createClient } from "@/lib/supabase/server";
-import { harareDayRangeUtc, harareToday } from "@/lib/time";
+import { formatHarareClockTime, harareDayRangeUtc, harareToday } from "@/lib/time";
 import { ManagerNav } from "./manager-nav";
 
 type VisitRow = {
@@ -43,11 +44,13 @@ export default async function ManagerHome() {
       <ManagerNav />
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-white p-4 text-center shadow-sm">
+        <div className="flex flex-col items-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
+          <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />
           <p className="text-3xl font-bold text-success">{allowedCount}</p>
           <p className="text-sm text-navy/60">Let in today</p>
         </div>
-        <div className="rounded-2xl bg-white p-4 text-center shadow-sm">
+        <div className="flex flex-col items-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm">
+          <XCircle className="h-6 w-6 text-danger" aria-hidden="true" />
           <p className="text-3xl font-bold text-danger">{deniedCount}</p>
           <p className="text-sm text-navy/60">Denied today</p>
         </div>
@@ -56,27 +59,29 @@ export default async function ManagerHome() {
       <h2 className="text-lg font-bold text-navy">Today&apos;s visits</h2>
 
       {visits.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-navy/20 bg-white p-6 text-center">
+        <div className="rounded-[20px] border border-dashed border-navy/20 bg-white p-6 text-center">
           <p className="text-base font-semibold text-navy">No visits yet today.</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
           {visits.map((visit) => (
-            <li key={visit.id} className="rounded-2xl bg-white p-4 shadow-sm">
+            <li key={visit.id} className="rounded-[20px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="flex flex-col gap-1">
                   <p className="text-base font-semibold text-navy">{visit.pass?.visitor_name ?? "Unknown code"}</p>
-                  <p className="text-sm text-navy/60">
+                  <p className="flex items-center gap-1.5 text-sm text-navy/60">
+                    <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {visit.pass?.house?.label ?? "No house"}
-                    {visit.pass?.vehicle_plate ? ` · ${visit.pass.vehicle_plate}` : ""}
                   </p>
-                  <p className="text-xs text-navy/50">
-                    Guard: {visit.guard?.full_name ?? "Unknown"} ·{" "}
-                    {new Date(visit.time_in).toLocaleTimeString("en-GB", {
-                      timeZone: "Africa/Harare",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                  {visit.pass?.vehicle_plate ? (
+                    <p className="flex items-center gap-1.5 text-sm text-navy/60">
+                      <Car className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {visit.pass.vehicle_plate}
+                    </p>
+                  ) : null}
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-navy/50">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {visit.guard?.full_name ?? "Unknown guard"} · {formatHarareClockTime(visit.time_in)}
                   </p>
                 </div>
                 <span

@@ -18,6 +18,16 @@ export function formatHarareDate(isoDate: string): string {
   }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
+// Compact day-month-year for lists and cards, e.g. "2 Dec 2026".
+export function formatHarareDateShort(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: HARARE_TZ,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(`${isoDate}T00:00:00Z`));
+}
+
 export const WEEKDAY_NAMES: Record<number, string> = {
   1: "Monday",
   2: "Tuesday",
@@ -44,7 +54,10 @@ export function harareIsoDow(): number {
   return SHORT_WEEKDAY_TO_ISODOW[short];
 }
 
-// "HH:MM" in Harare, for comparing against a pass's arrival window.
+// "HH:MM" in Harare, for comparing against a pass's arrival window. This
+// is for the gate-check LOGIC only (string comparison against stored
+// "HH:MM" columns) — never use it for anything shown to a person. For
+// that, use formatTime12h below instead.
 export function harareNowTime(): string {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: HARARE_TZ,
@@ -52,6 +65,42 @@ export function harareNowTime(): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).format(new Date());
+}
+
+// Turns a stored 24-hour "HH:MM" (or "HH:MM:SS") time into a 12-hour
+// display string, e.g. "14:30" -> "2:30 PM". Display only.
+export function formatTime12h(time: string): string {
+  const [hoursStr, minutes] = time.split(":");
+  const hours24 = parseInt(hoursStr, 10);
+  const period = hours24 >= 12 ? "PM" : "AM";
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  return `${hours12}:${minutes} ${period}`;
+}
+
+// Just the 12-hour clock time out of a full timestamp, e.g. "2:30 PM".
+// Used where the date is already obvious from context (e.g. "today's
+// visits").
+export function formatHarareClockTime(isoTimestamp: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: HARARE_TZ,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(new Date(isoTimestamp));
+}
+
+// A full Harare date and time for display, day-month-year order with a
+// 12-hour clock, e.g. "2 Dec 2026, 2:30 PM". Used for things that
+// actually happened (an entry log row), not a pass's own date/time
+// fields (those go through formatHarareDateShort + formatTime12h).
+export function formatHarareDateTime(isoTimestamp: string): string {
+  const datePart = new Intl.DateTimeFormat("en-GB", {
+    timeZone: HARARE_TZ,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(isoTimestamp));
+  return `${datePart}, ${formatHarareClockTime(isoTimestamp)}`;
 }
 
 // The UTC instants a given Harare calendar day starts and ends at, as
@@ -76,8 +125,8 @@ export type PassWindow = {
 // "on 2 December 2026, between 08:00 and 18:00" or
 // "every Saturday, between 08:00 and 12:00, from 1 December 2026 to 31 December 2026".
 export function describeValidWindow(pass: PassWindow): string {
-  const start = pass.arrival_time_start.slice(0, 5);
-  const end = pass.arrival_time_end.slice(0, 5);
+  const start = formatTime12h(pass.arrival_time_start);
+  const end = formatTime12h(pass.arrival_time_end);
 
   if (pass.pass_type === "one_visit") {
     return `on ${formatHarareDate(pass.valid_from)}, between ${start} and ${end}`;

@@ -229,9 +229,39 @@ The app also has its own error screen and "page not found" screen,
 instead of a blank or default browser error, if something goes wrong or
 you follow a broken link.
 
+## Design refresh (after v1)
+
+A round of polish on top of the five milestones:
+
+- A consistent, modern look throughout: [lucide-react](https://lucide.dev)
+  icons everywhere, a shared `Button` component (20px rounded corners, a
+  built-in loading spinner for every form), gradient headers, and a
+  proper app icon (desktop browser tabs, desktop "Install app", and
+  phone home screens all use it).
+- **Saved visitors**: a resident can tick "Remember this visitor for next
+  time" when creating a pass, then reuse that visitor's details with one
+  tap next time, instead of retyping their name, phone and plate.
+- The resident's visitor list is grouped into **Happening now**,
+  **Upcoming** and **Past**, each pass shows the actual time a visitor
+  arrived (not just the planned window), and the code is shown as a
+  large, tap-to-copy chip.
+- All dates now read day-month-year (e.g. "2 Dec 2026") and all times
+  read in 12-hour am/pm, everywhere a person sees one. (The gate-check
+  logic itself still compares 24-hour times internally; only how it's
+  *shown* changed.)
+- Signing out, and removing a resident's or guard's account, now ask
+  "are you sure?" first, since the account one can't be undone.
+
+**On the "who's on duty" question**: there is currently no way to know
+which guard is on duty right now. The log shows who checked someone in
+*after the fact*, but nothing tracks who's at the gate at this moment.
+A simple fix would be an on/off-duty toggle each guard sets themselves,
+shown live on the manager's dashboard; this hasn't been built yet.
+
 ## Project status
 
-All five milestones from the original plan are done. Ideas for a future
-version (not built): payments, the official WhatsApp Business API, SMS
-sending, number plate recognition cameras, physical gate barrier
-integration, and a manager who oversees more than one estate.
+All five milestones from the original plan are done, plus the design
+refresh above. Ideas for a future version (not built): payments, the
+official WhatsApp Business API, SMS sending, number plate recognition
+cameras, physical gate barrier integration, guard on-duty status, and a
+manager who oversees more than one estate.

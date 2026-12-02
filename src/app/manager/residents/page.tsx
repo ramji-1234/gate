@@ -1,12 +1,14 @@
 import { redirect } from "next/navigation";
+import { AlertCircle, Home, UserPlus, Users, X } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { createClient } from "@/lib/supabase/server";
+import { Button } from "@/components/button";
 import { ManagerNav } from "../manager-nav";
 import { addHouse, addResident, deleteHouse } from "./actions";
 import { ResidentRow } from "./resident-row";
 
-const inputClass = "h-12 rounded-xl border border-navy/15 bg-white px-3 text-base text-navy";
+const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text-base text-navy";
 
 export default async function ResidentsPage({
   searchParams,
@@ -39,11 +41,17 @@ export default async function ResidentsPage({
       <ManagerNav />
 
       {error ? (
-        <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{error}</p>
+        <p className="flex items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
       ) : null}
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="text-lg font-bold text-navy">Houses</h2>
+      <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
+          <Home className="h-5 w-5 text-navy/50" aria-hidden="true" />
+          Houses
+        </h2>
         {houseList.length === 0 ? (
           <p className="text-sm text-navy/60">No houses yet.</p>
         ) : (
@@ -52,8 +60,12 @@ export default async function ResidentsPage({
               <li key={house.id} className="flex items-center gap-2 rounded-full bg-bg px-3 py-2 text-sm text-navy">
                 {house.label}
                 <form action={deleteHouse.bind(null, house.id)}>
-                  <button type="submit" className="font-bold text-danger" aria-label={`Delete ${house.label}`}>
-                    &times;
+                  <button
+                    type="submit"
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-danger"
+                    aria-label={`Delete ${house.label}`}
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </form>
               </li>
@@ -62,14 +74,17 @@ export default async function ResidentsPage({
         )}
         <form action={addHouse} className="flex gap-2">
           <input name="label" placeholder="e.g. 6 Protea Road" required className={`flex-1 ${inputClass}`} />
-          <button type="submit" className="h-12 rounded-xl bg-navy px-4 text-sm font-semibold text-white">
+          <Button type="submit" variant="secondary" fullWidth={false} className="px-5">
             Add house
-          </button>
+          </Button>
         </form>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="text-lg font-bold text-navy">Add a resident</h2>
+      <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
+          <UserPlus className="h-5 w-5 text-navy/50" aria-hidden="true" />
+          Add a resident
+        </h2>
         {houseList.length === 0 ? (
           <p className="text-sm text-navy/60">Add a house above first, then you can add residents.</p>
         ) : (
@@ -103,14 +118,17 @@ export default async function ResidentsPage({
                 ))}
               </select>
             </label>
-            <button type="submit" className="h-12 rounded-xl bg-accent text-base font-semibold text-white">
+            <Button type="submit" loadingText="Adding resident...">
               Add resident
-            </button>
+            </Button>
           </form>
         )}
       </section>
 
-      <h2 className="text-lg font-bold text-navy">Residents</h2>
+      <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
+        <Users className="h-5 w-5 text-navy/50" aria-hidden="true" />
+        Residents
+      </h2>
       {residentList.length === 0 ? (
         <p className="text-sm text-navy/60">No residents yet.</p>
       ) : (

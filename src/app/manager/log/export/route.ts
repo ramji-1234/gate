@@ -3,7 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { toCsv } from "@/lib/csv";
 import { fetchLogRows } from "../query";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
-import { harareToday } from "@/lib/time";
+import { formatHarareDateTime, harareToday } from "@/lib/time";
 
 function reasonLabel(reason: string | null): string {
   if (!reason) return "";
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   const csv = toCsv(
     ["Date and time (Harare)", "Result", "Reason", "Visitor", "House", "Plate", "Code", "Guard"],
     rows.map((row) => [
-      new Date(row.time_in).toLocaleString("en-GB", { timeZone: "Africa/Harare" }),
+      formatHarareDateTime(row.time_in),
       row.result,
       reasonLabel(row.reason),
       row.pass?.visitor_name ?? "",

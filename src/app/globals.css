@@ -21,3 +21,12 @@ body {
   background: var(--color-bg);
   color: var(--color-navy);
 }
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: white;
+}

@@ -1,12 +1,14 @@
 import { redirect } from "next/navigation";
+import { AlertCircle, Shield, UserPlus } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { createClient } from "@/lib/supabase/server";
+import { Button } from "@/components/button";
 import { ManagerNav } from "../manager-nav";
 import { addGuard } from "./actions";
 import { GuardRow } from "./guard-row";
 
-const inputClass = "h-12 rounded-xl border border-navy/15 bg-white px-3 text-base text-navy";
+const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text-base text-navy";
 
 export default async function GuardsPage({
   searchParams,
@@ -34,11 +36,17 @@ export default async function GuardsPage({
       <ManagerNav />
 
       {error ? (
-        <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{error}</p>
+        <p className="flex items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
       ) : null}
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="text-lg font-bold text-navy">Add a guard</h2>
+      <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
+          <UserPlus className="h-5 w-5 text-navy/50" aria-hidden="true" />
+          Add a guard
+        </h2>
         <form action={addGuard} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Name</span>
@@ -56,13 +64,16 @@ export default async function GuardsPage({
             <span className="text-sm font-semibold text-navy">Phone (optional)</span>
             <input name="phone" placeholder="077 123 4567" className={inputClass} />
           </label>
-          <button type="submit" className="h-12 rounded-xl bg-accent text-base font-semibold text-white">
+          <Button type="submit" loadingText="Adding guard...">
             Add guard
-          </button>
+          </Button>
         </form>
       </section>
 
-      <h2 className="text-lg font-bold text-navy">Guards</h2>
+      <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
+        <Shield className="h-5 w-5 text-navy/50" aria-hidden="true" />
+        Guards
+      </h2>
       {guardList.length === 0 ? (
         <p className="text-sm text-navy/60">No guards yet.</p>
       ) : (

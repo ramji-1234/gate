@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Camera, CheckCircle2, Delete, Phone, XCircle } from "lucide-react";
 import {
   checkCode,
   confirmEntry,
@@ -10,8 +11,9 @@ import {
   type HouseOption,
 } from "./actions";
 import { REASON_LABELS } from "@/lib/gate-check";
-import { describeValidWindow, formatHarareDate } from "@/lib/time";
+import { describeValidWindow, formatHarareDate, formatTime12h } from "@/lib/time";
 import { QrScanner } from "./qr-scanner";
+import { Button } from "@/components/button";
 
 type Mode = "keypad" | "scanning" | "checking" | "result" | "no_code";
 
@@ -102,7 +104,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           <select
             value={selectedHouseId}
             onChange={(e) => selectHouse(e.target.value)}
-            className="h-14 rounded-xl border border-navy/15 bg-white px-4 text-lg text-navy"
+            className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy"
           >
             <option value="">Choose a house</option>
             {houses.map((house) => (
@@ -119,10 +121,11 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           ) : (
             <ul className="flex flex-col gap-2">
               {contacts.map((c, i) => (
-                <li key={i} className="rounded-xl bg-white p-4 shadow-sm">
+                <li key={i} className="rounded-[20px] bg-white p-4 shadow-sm">
                   <p className="text-base font-semibold text-navy">{c.full_name}</p>
                   {c.phone ? (
-                    <a href={`tel:${c.phone}`} className="text-lg font-bold text-accent">
+                    <a href={`tel:${c.phone}`} className="flex items-center gap-1.5 text-lg font-bold text-accent">
+                      <Phone className="h-4 w-4" aria-hidden="true" />
                       Call {c.phone}
                     </a>
                   ) : (
@@ -134,17 +137,18 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           )
         ) : null}
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="lg"
+          className="mt-auto"
           onClick={() => {
             setSelectedHouseId("");
             setContacts(null);
             setMode("keypad");
           }}
-          className="mt-auto h-14 rounded-xl border border-navy/20 text-lg font-semibold text-navy"
         >
           Back to code entry
-        </button>
+        </Button>
       </div>
     );
   }
@@ -154,8 +158,11 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       const pass = result.pass;
       return (
         <div className="flex flex-1 flex-col gap-5">
-          <div className="rounded-2xl bg-success p-6 text-white">
-            <p className="text-2xl font-bold">Access approved</p>
+          <div className="rounded-[20px] bg-success p-6 text-white">
+            <p className="flex items-center gap-2 text-2xl font-bold">
+              <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+              Access approved
+            </p>
             <div className="mt-4 flex flex-col gap-1 text-base">
               <p>
                 <span className="font-semibold">Visitor:</span> {pass.visitor_name}
@@ -173,31 +180,34 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                 {pass.pass_type === "one_visit"
                   ? formatHarareDate(pass.valid_from)
                   : `${formatHarareDate(pass.valid_from)} to ${formatHarareDate(pass.valid_until)}`}
-                , {pass.arrival_time_start.slice(0, 5)} to {pass.arrival_time_end.slice(0, 5)}
+                , {formatTime12h(pass.arrival_time_start)} to {formatTime12h(pass.arrival_time_end)}
               </p>
             </div>
           </div>
 
           {confirmError ? (
-            <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{confirmError}</p>
+            <p className="rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">{confirmError}</p>
           ) : null}
 
-          <button
-            type="button"
-            disabled={confirming}
+          <Button
+            variant="success"
+            size="lg"
+            className="h-16 text-xl"
+            loading={confirming}
+            loadingText="Logging entry..."
             onClick={() => handleDecision("allow")}
-            className="h-16 rounded-xl bg-success text-xl font-bold text-white disabled:opacity-60"
           >
             Let in and log entry
-          </button>
-          <button
-            type="button"
-            disabled={confirming}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="border-danger text-danger"
+            loading={confirming}
             onClick={() => handleDecision("deny")}
-            className="h-14 rounded-xl border-2 border-danger text-lg font-semibold text-danger disabled:opacity-60"
           >
             Deny entry
-          </button>
+          </Button>
         </div>
       );
     }
@@ -210,18 +220,17 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
     return (
       <div className="flex flex-1 flex-col gap-5">
-        <div className="rounded-2xl bg-danger p-6 text-center text-white">
-          <p className="text-2xl font-bold">Access denied</p>
+        <div className="rounded-[20px] bg-danger p-6 text-center text-white">
+          <p className="flex items-center justify-center gap-2 text-2xl font-bold">
+            <XCircle className="h-7 w-7" aria-hidden="true" />
+            Access denied
+          </p>
           <p className="mt-2 text-lg">{reasonText}</p>
           {windowText ? <p className="mt-2 text-base text-white/90">Valid {windowText}.</p> : null}
         </div>
-        <button
-          type="button"
-          onClick={resetToKeypad}
-          className="h-14 rounded-xl bg-accent text-lg font-semibold text-white"
-        >
+        <Button size="lg" onClick={resetToKeypad}>
           Try again
-        </button>
+        </Button>
       </div>
     );
   }
@@ -232,7 +241,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="flex h-16 w-11 items-center justify-center rounded-xl border-2 border-navy/20 bg-white font-mono text-3xl font-bold text-navy"
+            className="flex h-16 w-11 items-center justify-center rounded-[20px] border-2 border-navy/20 bg-white font-mono text-3xl font-bold text-navy"
           >
             {code[i] ?? ""}
           </div>
@@ -251,16 +260,17 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
               key={i}
               type="button"
               onClick={backspace}
-              className="h-16 rounded-xl bg-white text-xl font-semibold text-navy shadow-sm active:bg-navy/5"
+              aria-label="Backspace"
+              className="flex h-16 items-center justify-center rounded-[20px] bg-white text-navy shadow-sm active:bg-navy/5"
             >
-              &larr;
+              <Delete className="h-6 w-6" aria-hidden="true" />
             </button>
           ) : (
             <button
               key={i}
               type="button"
               onClick={() => pressDigit(key)}
-              className="h-16 rounded-xl bg-white text-2xl font-bold text-navy shadow-sm active:bg-navy/5"
+              className="h-16 rounded-[20px] bg-white text-2xl font-bold text-navy shadow-sm active:bg-navy/5"
             >
               {key}
             </button>
@@ -269,20 +279,22 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       </div>
 
       <div className="flex w-full max-w-xs flex-col gap-3">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="lg"
+          icon={<Camera className="h-5 w-5" aria-hidden="true" />}
           onClick={() => setMode("scanning")}
-          className="h-14 rounded-xl bg-navy text-lg font-semibold text-white"
         >
           Scan QR
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="outline"
+          size="lg"
+          icon={<Phone className="h-5 w-5" aria-hidden="true" />}
           onClick={() => setMode("no_code")}
-          className="h-14 rounded-xl border border-navy/20 text-lg font-semibold text-navy"
         >
           No code? Call resident
-        </button>
+        </Button>
       </div>
     </div>
   );
