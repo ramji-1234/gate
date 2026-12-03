@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, CheckCircle2, Delete, Phone, ScrollText, X, XCircle } from "lucide-react";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import {
@@ -112,7 +112,11 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     setMode("keypad");
   }
 
-  function handleScan(text: string) {
+  // Stable identity: QrScanner restarts the camera whenever this prop
+  // changes, so it can't be a plain function re-created on every render
+  // (e.g. a toast's timers ticking elsewhere would otherwise restart the
+  // camera mid-scan).
+  const handleScan = useCallback((text: string) => {
     const digitsOnly = text.replace(/\D/g, "");
     if (digitsOnly.length === 6) {
       setCode(digitsOnly);
@@ -121,7 +125,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       setMode("keypad");
       setConfirmError("That QR code did not contain a 6-digit code.");
     }
-  }
+  }, []);
 
   async function handleDecision(decision: "allow" | "deny") {
     if (result?.status !== "valid") return;
