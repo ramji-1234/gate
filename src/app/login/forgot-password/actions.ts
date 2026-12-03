@@ -5,23 +5,33 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { withToast } from "@/lib/toast-redirect";
 
-// Never trust the request's Host header for this: an attacker can send
-// any Host they like, and Supabase would happily embed it in the
-// recovery link, sending the one-time code to them instead of us.
-// localhost is still read from the request (there's nothing to spoof
-// when you're testing on your own machine); everywhere else this comes
-// from a fixed site URL, falling back to Vercel's own production URL.
+// The production URL this falls back to if neither NEXT_PUBLIC_SITE_URL
+// nor Vercel's own VERCEL_PROJECT_PRODUCTION_URL is set - never the
+// request's Host header, however that last-resort fallback is reached.
+const FALLBACK_SITE_URL = "https://guardu-iqhm.vercel.app";
+
+// Matches exactly localhost or 127.0.0.1, with an optional port - not
+// "localhost.attacker.com" or "127.0.0.1.attacker.com", which a plain
+// .startsWith() check would wrongly accept.
+const LOCAL_HOST_RE = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+// Never trust the request's Host header for this beyond the exact-match
+// localhost case above: an attacker can send any Host they like, and
+// Supabase would happily embed it in the recovery link, sending the
+// one-time code to them instead of us. Everywhere else this comes from
+// a fixed site URL, falling back to Vercel's own production URL, and
+// finally to a hardcoded production URL - never to the request itself.
 async function resolveSiteOrigin(): Promise<string> {
   const headerList = await headers();
   const host = headerList.get("host");
-  if (host && (host.startsWith("localhost") || host.startsWith("127.0.0.1"))) {
+  if (host && LOCAL_HOST_RE.test(host)) {
     return `http://${host}`;
   }
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
   if (configured) return configured.replace(/\/$/, "");
   const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   if (vercelUrl) return `https://${vercelUrl}`;
-  return host ? `https://${host}` : "";
+  return FALLBACK_SITE_URL;
 }
 
 export async function requestPasswordReset(formData: FormData) {
