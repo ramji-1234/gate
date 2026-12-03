@@ -84,7 +84,7 @@ export async function changePassword(formData: FormData) {
   redirect(withToast("/settings", "success", "Password updated"));
 }
 
-export type UpdateContactFieldErrors = Partial<Record<"email" | "phone", string>>;
+type UpdateContactFieldErrors = Partial<Record<"email" | "phone", string>>;
 export type UpdateContactResult = { ok: true } | { ok: false; fieldErrors?: UpdateContactFieldErrors; message?: string };
 
 // Residents can change their own email and phone here. Email is also the

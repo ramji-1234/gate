@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { withTimeout } from "@/lib/timeout";
 
-export type Profile = {
+type Profile = {
   id: string;
   estate_id: string;
   house_id: string | null;

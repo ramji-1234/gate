@@ -1,4 +1,4 @@
-export class TimeoutError extends Error {
+class TimeoutError extends Error {
   constructor(message = "This took too long to respond.") {
     super(message);
     this.name = "TimeoutError";
@@ -9,7 +9,7 @@ export class TimeoutError extends Error {
 // something's wrong" in web apps - long enough that it won't misfire on a
 // slow mobile connection, short enough that nobody stares at a blank
 // screen for a minute wondering if the app is broken.
-export const RESPONSE_TTL_MS = 15_000;
+const RESPONSE_TTL_MS = 15_000;
 
 // Races a promise against a timer so a hung request (database
 // unreachable, network gone entirely) can't leave a page loading

@@ -63,7 +63,7 @@ export async function addGuard(input: AddGuardInput): Promise<AddGuardResult> {
 }
 
 export type UpdateGuardInput = { fullName: string; email: string; phone: string };
-export type UpdateGuardFieldErrors = Partial<Record<"fullName" | "email" | "phone", string>>;
+type UpdateGuardFieldErrors = Partial<Record<"fullName" | "email" | "phone", string>>;
 export type UpdateGuardResult = { ok: true } | { ok: false; fieldErrors?: UpdateGuardFieldErrors; message?: string };
 
 export async function updateGuard(profileId: string, input: UpdateGuardInput): Promise<UpdateGuardResult> {
