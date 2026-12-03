@@ -112,6 +112,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   function backspace() {
+    if (mode === "checking") return;
     setCode((c) => c.slice(0, -1));
   }
 

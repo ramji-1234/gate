@@ -85,6 +85,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   }
 
   const supabase = await createClient();
+  let admin: ReturnType<typeof createAdminClient> | undefined;
 
   const { data: current } = await supabase
     .from("profiles")
@@ -99,7 +100,6 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   }
 
   if (newEmail !== current.email.toLowerCase()) {
-    let admin;
     try {
       admin = createAdminClient();
     } catch (err) {
@@ -127,6 +127,12 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     .eq("role", "guard");
 
   if (profileError) {
+    // The auth email already changed above - put it back so the login
+    // email and profiles.email don't end up out of sync just because
+    // this second write failed.
+    if (admin) {
+      await admin.auth.admin.updateUserById(profileId, { email: current.email, email_confirm: true });
+    }
     return { ok: false, message: "Could not save changes. Please try again." };
   }
 
