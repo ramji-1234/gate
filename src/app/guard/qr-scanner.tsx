@@ -23,13 +23,7 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
 
         await scanner.start(
           { facingMode: "environment" },
-          {
-            fps: 10,
-            qrbox: (viewfinderWidth, viewfinderHeight) => {
-              const size = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.8);
-              return { width: size, height: size };
-            },
-          },
+          { fps: 10, qrbox: { width: 260, height: 260 } },
           (decodedText) => {
             if (stoppedRef.current) return;
             stoppedRef.current = true;
@@ -62,7 +56,12 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
 
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-4">
-      <div id={ELEMENT_ID} className="aspect-square w-full overflow-hidden rounded-[20px] bg-black" />
+      <div id={ELEMENT_ID} className="aspect-[3/4] w-full overflow-hidden rounded-[20px] bg-black" />
+      {!error ? (
+        <p className="text-center text-sm text-navy/60">
+          Point the camera at the QR code - it scans on its own, no need to tap anything.
+        </p>
+      ) : null}
       {error ? (
         <p className="animate-[banner-in_0.2s_ease-out] text-center text-sm font-medium text-danger">{error}</p>
       ) : null}

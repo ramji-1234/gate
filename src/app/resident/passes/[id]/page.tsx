@@ -76,7 +76,7 @@ export default async function PassCreatedPage({ params }: { params: Promise<{ id
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
           <div>
-            <h1 className="text-xl font-bold">Pass created</h1>
+            <h1 className="text-xl font-bold">Visitor pass</h1>
             <p className="text-sm text-white/70">For {pass.visitor_name}</p>
           </div>
         </div>

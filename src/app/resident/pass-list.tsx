@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Car, CheckCircle2, Clock, History, Pencil, Search, XCircle } from "lucide-react";
+import { CalendarClock, Car, CheckCircle2, Clock, History, Pencil, Search, Share2, XCircle } from "lucide-react";
 import { PassCodeChip } from "@/components/pass-code-chip";
 import { SubmitTextButton } from "@/components/submit-text-button";
 import { Button } from "@/components/button";
@@ -139,6 +140,13 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }
         <ArrivalTimeEditor pass={pass} onDone={() => setEditingTime(false)} />
       ) : (
         <div className="flex items-center gap-4">
+          <Link
+            href={`/resident/passes/${pass.id}`}
+            className="flex items-center gap-1.5 text-sm font-semibold text-accent"
+          >
+            <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Share
+          </Link>
           {canEditTime ? (
             <button
               type="button"
