@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Home, Mail, Phone, Trash2, User } from "lucide-react";
+import { ChevronDown, Home, Mail, Phone, Trash2, User } from "lucide-react";
 import { removeResident, updateResident } from "./actions";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -65,16 +65,27 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">House</span>
-            <select name="house_id" defaultValue={resident.house_id ?? ""} required className={inputClass}>
-              <option value="" disabled>
-                Choose a house
-              </option>
-              {houses.map((house) => (
-                <option key={house.id} value={house.id}>
-                  {house.label}
+            <div className="relative">
+              <select
+                name="house_id"
+                defaultValue={resident.house_id ?? ""}
+                required
+                className={`${inputClass} w-full appearance-none pr-11`}
+              >
+                <option value="" disabled>
+                  Choose a house
                 </option>
-              ))}
-            </select>
+                {houses.map((house) => (
+                  <option key={house.id} value={house.id}>
+                    {house.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+                aria-hidden="true"
+              />
+            </div>
           </label>
           <div className="flex gap-2">
             <Button type="submit" size="sm">

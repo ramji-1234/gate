@@ -1,4 +1,16 @@
-import { AlertCircle, Car, CheckCircle2, Download, Hash, Home, LogOut, Phone, Search, ShieldCheck } from "lucide-react";
+import {
+  AlertCircle,
+  Car,
+  CheckCircle2,
+  ChevronDown,
+  Download,
+  Hash,
+  Home,
+  LogOut,
+  Phone,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
@@ -53,19 +65,39 @@ export default async function LogPage({
           </label>
           <label className="flex flex-col gap-1 lg:w-40 lg:shrink-0">
             <span className="text-sm font-semibold text-navy">Result</span>
-            <select name="result" defaultValue={result ?? ""} className={inputClass}>
-              <option value="">All</option>
-              <option value="allowed">Let in</option>
-              <option value="denied">Denied</option>
-            </select>
+            <div className="relative">
+              <select
+                name="result"
+                defaultValue={result ?? ""}
+                className={`${inputClass} w-full appearance-none pr-11`}
+              >
+                <option value="">All</option>
+                <option value="allowed">Let in</option>
+                <option value="denied">Denied</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+                aria-hidden="true"
+              />
+            </div>
           </label>
           <label className="flex flex-col gap-1 lg:w-40 lg:shrink-0">
             <span className="text-sm font-semibold text-navy">Visitor status</span>
-            <select name="exit" defaultValue={exitStatus ?? ""} className={inputClass}>
-              <option value="">All</option>
-              <option value="inside">Still inside</option>
-              <option value="exited">Departed</option>
-            </select>
+            <div className="relative">
+              <select
+                name="exit"
+                defaultValue={exitStatus ?? ""}
+                className={`${inputClass} w-full appearance-none pr-11`}
+              >
+                <option value="">All</option>
+                <option value="inside">Still inside</option>
+                <option value="exited">Departed</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+                aria-hidden="true"
+              />
+            </div>
           </label>
         </div>
         <div className="flex gap-3">

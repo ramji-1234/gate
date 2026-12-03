@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { addResident } from "./actions";
 import { Button } from "@/components/button";
 import { useToast } from "@/components/toast-provider";
@@ -106,21 +106,27 @@ export function AddResidentForm({ houses }: { houses: House[] }) {
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-navy">House</span>
-        <select
-          value={houseId}
-          onChange={(e) => setHouseId(e.target.value)}
-          required
-          className={inputClass}
-        >
-          <option value="" disabled>
-            Choose a house
-          </option>
-          {houses.map((house) => (
-            <option key={house.id} value={house.id}>
-              {house.label}
+        <div className="relative">
+          <select
+            value={houseId}
+            onChange={(e) => setHouseId(e.target.value)}
+            required
+            className={`${inputClass} w-full appearance-none pr-11`}
+          >
+            <option value="" disabled>
+              Choose a house
             </option>
-          ))}
-        </select>
+            {houses.map((house) => (
+              <option key={house.id} value={house.id}>
+                {house.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+            aria-hidden="true"
+          />
+        </div>
         {fieldErrors.houseId ? <span className="text-xs text-danger">{fieldErrors.houseId}</span> : null}
       </label>
       <Button type="submit" loading={pending} loadingText="Adding resident...">

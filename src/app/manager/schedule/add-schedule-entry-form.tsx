@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, ChevronDown } from "lucide-react";
 import { addScheduleEntry } from "./actions";
 import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
@@ -53,16 +53,22 @@ export function AddScheduleEntryForm({ guards }: { guards: Guard[] }) {
       {formError ? <p className="text-sm font-medium text-danger lg:col-span-4">{formError}</p> : null}
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-navy">Guard</span>
-        <select name="guardId" defaultValue="" required className={inputClass}>
-          <option value="" disabled>
-            Choose a guard
-          </option>
-          {guards.map((guard) => (
-            <option key={guard.id} value={guard.id}>
-              {guard.full_name}
+        <div className="relative">
+          <select name="guardId" defaultValue="" required className={`${inputClass} w-full appearance-none pr-11`}>
+            <option value="" disabled>
+              Choose a guard
             </option>
-          ))}
-        </select>
+            {guards.map((guard) => (
+              <option key={guard.id} value={guard.id}>
+                {guard.full_name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+            aria-hidden="true"
+          />
+        </div>
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-navy">Date</span>
@@ -70,13 +76,19 @@ export function AddScheduleEntryForm({ guards }: { guards: Guard[] }) {
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-navy">Shift</span>
-        <select name="shift" defaultValue="day" required className={inputClass}>
-          {DUTY_SHIFT_KEYS.map((key) => (
-            <option key={key} value={key}>
-              {DUTY_SHIFTS[key].label} ({DUTY_SHIFTS[key].start}-{DUTY_SHIFTS[key].end})
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select name="shift" defaultValue="day" required className={`${inputClass} w-full appearance-none pr-11`}>
+            {DUTY_SHIFT_KEYS.map((key) => (
+              <option key={key} value={key}>
+                {DUTY_SHIFTS[key].label} ({DUTY_SHIFTS[key].start}-{DUTY_SHIFTS[key].end})
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+            aria-hidden="true"
+          />
+        </div>
       </label>
       <Button
         type="submit"

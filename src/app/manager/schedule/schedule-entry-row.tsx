@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Pencil, Trash2, User } from "lucide-react";
+import { AlertCircle, ChevronDown, Pencil, Trash2, User } from "lucide-react";
 import { removeScheduleEntry, updateScheduleEntry } from "./actions";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -72,13 +72,24 @@ export function ScheduleEntryRow({ entry, guards }: { entry: ScheduleEntry; guar
           ) : null}
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold text-navy">Guard</span>
-            <select name="guardId" defaultValue={entry.guard_id} required className={inputClass}>
-              {guards.map((guard) => (
-                <option key={guard.id} value={guard.id}>
-                  {guard.full_name}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                name="guardId"
+                defaultValue={entry.guard_id}
+                required
+                className={`${inputClass} w-full appearance-none pr-11`}
+              >
+                {guards.map((guard) => (
+                  <option key={guard.id} value={guard.id}>
+                    {guard.full_name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+                aria-hidden="true"
+              />
+            </div>
           </label>
           <div className="flex gap-3">
             <label className="flex flex-1 flex-col gap-1">
@@ -87,21 +98,43 @@ export function ScheduleEntryRow({ entry, guards }: { entry: ScheduleEntry; guar
             </label>
             <label className="flex flex-1 flex-col gap-1">
               <span className="text-xs font-semibold text-navy">Shift</span>
-              <select name="shift" defaultValue={entry.shift} required className={inputClass}>
-                {DUTY_SHIFT_KEYS.map((key) => (
-                  <option key={key} value={key}>
-                    {DUTY_SHIFTS[key].label}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  name="shift"
+                  defaultValue={entry.shift}
+                  required
+                  className={`${inputClass} w-full appearance-none pr-11`}
+                >
+                  {DUTY_SHIFT_KEYS.map((key) => (
+                    <option key={key} value={key}>
+                      {DUTY_SHIFTS[key].label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+                  aria-hidden="true"
+                />
+              </div>
             </label>
           </div>
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold text-navy">Status</span>
-            <select name="status" defaultValue={entry.status} required className={inputClass}>
-              <option value="scheduled">Scheduled</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
+            <div className="relative">
+              <select
+                name="status"
+                defaultValue={entry.status}
+                required
+                className={`${inputClass} w-full appearance-none pr-11`}
+              >
+                <option value="scheduled">Scheduled</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+                aria-hidden="true"
+              />
+            </div>
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold text-navy">Note (optional)</span>
