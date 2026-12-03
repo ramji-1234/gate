@@ -141,6 +141,9 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
     return { ok: false, message: "This pass could not be found." };
   }
 
+  const { data: estate } = await supabase.from("estates").select("name").eq("id", pass.estate_id).single();
+  const estateName = estate?.name ?? "";
+
   if (decision === "deny") {
     await supabase.from("entry_log").insert({
       estate_id: pass.estate_id,
@@ -150,8 +153,8 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
       reason: "Denied by guard",
     });
     await sendPushToResident(pass.resident_id, {
-      title: "Visitor denied",
-      body: `${pass.visitor_name} was not let in at the gate.`,
+      title: "Vaultex",
+      body: `${estateName}\n${pass.visitor_name} was not let in at the gate.`,
       url: "/resident",
     });
     return { ok: true };
@@ -185,8 +188,8 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
     result: "allowed",
   });
   await sendPushToResident(pass.resident_id, {
-    title: "Visitor let in",
-    body: `${pass.visitor_name} was let in at the gate.`,
+    title: "Vaultex",
+    body: `${estateName}\n${pass.visitor_name} was let in at the gate.`,
     url: "/resident",
   });
 
@@ -287,12 +290,16 @@ export async function logManualEntry(input: {
     reason: input.decision === "deny" ? "Turned away after a phone call with the resident" : null,
   });
 
+  const { data: estate } = await supabase.from("estates").select("name").eq("id", profile.estate_id).single();
+  const estateName = estate?.name ?? "";
+
   await sendPushToResident(input.approvedByProfileId, {
-    title: input.decision === "allow" ? "Visitor let in" : "Visitor denied",
-    body:
+    title: "Vaultex",
+    body: `${estateName}\n${
       input.decision === "allow"
         ? `${visitorName} was let in at the gate.`
-        : `${visitorName} was not let in at the gate.`,
+        : `${visitorName} was not let in at the gate.`
+    }`,
     url: "/resident",
   });
 
