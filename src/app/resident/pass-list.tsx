@@ -109,7 +109,7 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }
             <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {pass.pass_type === "one_visit" ? formatHarareDateShort(pass.valid_from) : "Recurring"}
             {" · "}
-            {formatTime12h(pass.arrival_time_start)}&ndash;{formatTime12h(pass.arrival_time_end)}
+            {formatTime12h(pass.arrival_time_start)} - {formatTime12h(pass.arrival_time_end)}
           </p>
           {pass.vehicle_plate ? (
             <p className="flex items-center gap-1.5 text-sm text-navy/60">
