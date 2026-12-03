@@ -493,6 +493,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             size="lg"
             className="border-danger text-danger"
             loading={confirming}
+            loadingText="Logging entry..."
             onClick={() => handleDecision("deny")}
           >
             Deny entry
