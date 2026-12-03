@@ -23,7 +23,13 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
 
         await scanner.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 220, height: 220 } },
+          {
+            fps: 10,
+            qrbox: (viewfinderWidth, viewfinderHeight) => {
+              const size = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.8);
+              return { width: size, height: size };
+            },
+          },
           (decodedText) => {
             if (stoppedRef.current) return;
             stoppedRef.current = true;
@@ -56,7 +62,7 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div id={ELEMENT_ID} className="w-full max-w-xs overflow-hidden rounded-[20px] bg-black" />
+      <div id={ELEMENT_ID} className="aspect-square w-full max-w-md overflow-hidden rounded-[20px] bg-black" />
       {error ? (
         <p className="animate-[banner-in_0.2s_ease-out] text-center text-sm font-medium text-danger">{error}</p>
       ) : null}
