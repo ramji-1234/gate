@@ -125,7 +125,7 @@ export async function createPass(formData: FormData) {
             { onConflict: "resident_id,full_name" },
           );
       }
-      redirect(withToast(`/resident/passes/${data.id}`, "success", `Pass created for ${visitorName}`));
+      redirect(withToast(`/resident/passes/${data.id}`, "success", "Pass created"));
     }
 
     // 23505 = Postgres unique_violation: another active pass in this

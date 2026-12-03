@@ -28,7 +28,13 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
   const { showToast } = useToast();
   const houseLabel = houses.find((h) => h.id === resident.house_id)?.label ?? "No house";
 
-  function saveEdit(formData: FormData) {
+  // onSubmit + preventDefault (rather than passing saveEdit as the
+  // form's action) so React doesn't reset the uncontrolled fields the
+  // moment the action function returns - which would otherwise wipe out
+  // what the manager just typed right as a failed-save error appears.
+  function saveEdit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
     startTransition(async () => {
       const res = await updateResident(resident.id, {
         fullName: String(formData.get("full_name") ?? ""),
@@ -48,7 +54,7 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
   if (editing) {
     return (
       <li className="rounded-[20px] bg-white p-4 shadow-sm">
-        <form action={saveEdit} className="flex flex-col gap-3">
+        <form onSubmit={saveEdit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-navy">Name</span>
             <input name="full_name" defaultValue={resident.full_name} required className={inputClass} />

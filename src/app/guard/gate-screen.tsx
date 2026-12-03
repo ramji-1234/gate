@@ -80,13 +80,22 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
   useEffect(() => clearCallTimer, []);
 
+  // Bumped on every submitCode call so a response from a superseded
+  // request (the guard backed out and checked a different code while
+  // the first check was still in flight) can tell it's stale and get
+  // ignored instead of overwriting the result of the newer one.
+  const codeRequestRef = useRef(0);
+
   async function submitCode(value: string) {
+    const requestId = ++codeRequestRef.current;
     setMode("checking");
     try {
       const res = await checkCode(value);
+      if (codeRequestRef.current !== requestId) return;
       setResult(res);
       setMode("result");
     } catch {
+      if (codeRequestRef.current !== requestId) return;
       setCode("");
       setConfirmError("Something went wrong checking that code. Please try again.");
       setMode("keypad");
@@ -94,6 +103,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   function pressDigit(digit: string) {
+    if (mode === "checking") return;
     const next = (code + digit).slice(0, 6);
     setCode(next);
     if (next.length === 6) {
@@ -151,13 +161,20 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     resetToKeypad();
   }
 
+  // Bumped on every selectHouse call so a contacts response for a house
+  // the guard has already moved away from (changed or cleared the
+  // selection before it returned) can't land on top of the newer one.
+  const houseRequestRef = useRef(0);
+
   async function selectHouse(houseId: string) {
+    const requestId = ++houseRequestRef.current;
     setSelectedHouseId(houseId);
     setContacts(null);
     setApprovingContact(null);
     clearCallTimer();
     if (houseId) {
       const houseContacts = await getHouseContacts(houseId);
+      if (houseRequestRef.current !== requestId) return;
       setContacts(houseContacts);
       if (houseContacts.length > 0) {
         startCallTimer();
@@ -202,14 +219,21 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     }
     setManualSubmitting(true);
     setManualError(null);
-    const res = await logManualEntry({
-      houseId: selectedHouseId,
-      approvedByProfileId: approvingContact.id,
-      visitorName: name,
-      visitorPhone: manualVisitorPhone,
-      vehiclePlate: manualVehiclePlate,
-      decision,
-    });
+    let res;
+    try {
+      res = await logManualEntry({
+        houseId: selectedHouseId,
+        approvedByProfileId: approvingContact.id,
+        visitorName: name,
+        visitorPhone: manualVisitorPhone,
+        vehiclePlate: manualVehiclePlate,
+        decision,
+      });
+    } catch {
+      setManualSubmitting(false);
+      setManualError("Something went wrong logging that entry. Please try again.");
+      return;
+    }
     setManualSubmitting(false);
     if (!res.ok) {
       setManualError(res.message);

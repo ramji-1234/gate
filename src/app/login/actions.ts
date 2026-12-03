@@ -27,11 +27,23 @@ export async function signIn(formData: FormData) {
   const { data: userData } = await supabase.auth.getUser();
   let role: string | null = null;
   if (userData.user) {
-    const { data: profile } = await supabase
+    const first = await supabase
       .from("profiles")
       .select("role, estate_id")
       .eq("id", userData.user.id)
       .maybeSingle();
+    let profile = first.data;
+    if (first.error) {
+      // A transient read error, not "this user has no profile" - worth
+      // one retry before giving up, since silently skipping it would
+      // skip the guard on-duty tracking below for no real reason.
+      const retry = await supabase
+        .from("profiles")
+        .select("role, estate_id")
+        .eq("id", userData.user.id)
+        .maybeSingle();
+      profile = retry.data;
+    }
 
     if (profile && estateId && profile.estate_id !== estateId) {
       await supabase.auth.signOut();
@@ -76,6 +88,9 @@ export async function signOut() {
     }
   }
 
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    redirect(withToast("/login", "error", "Could not sign out. Please try again."));
+  }
   redirect(withToast("/login", "success", "Signed out"));
 }

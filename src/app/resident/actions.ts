@@ -54,11 +54,16 @@ export async function cancelPass(passId: string) {
   }
 
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("visitor_passes")
     .update({ status: "cancelled" })
     .eq("id", passId)
-    .eq("resident_id", profile.id);
+    .eq("resident_id", profile.id)
+    .eq("status", "active");
+
+  if (error) {
+    redirect(withToast("/resident", "error", "Could not cancel the pass. Please try again."));
+  }
 
   redirect(withToast("/resident", "success", "Pass cancelled"));
 }

@@ -69,11 +69,13 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
 
   let isBlocked = false;
   if (pass) {
-    const { data: blockedRows } = await supabase
+    const { data: blockedRows, error: blockedError } = await supabase
       .from("blocked_list")
       .select("visitor_name, vehicle_plate")
       .eq("estate_id", profile.estate_id);
-    isBlocked = isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);
+    // Fail safe: if the blocked list can't be read, treat the visitor as
+    // blocked rather than silently letting a blocked visitor through.
+    isBlocked = blockedError ? true : isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);
   }
 
   const result = evaluatePassValidity(
@@ -130,6 +132,15 @@ export type ConfirmEntryResult = { ok: true } | { ok: false; message: string };
 
 export async function confirmEntry(passId: string, decision: "allow" | "deny"): Promise<ConfirmEntryResult> {
   const profile = await requireGuard();
+
+  // Decision comes from the client as a plain string, so TypeScript's
+  // "allow" | "deny" type doesn't actually stop anything else arriving
+  // here - treat anything but exactly "deny" as an allow would wrongly
+  // let through a malformed or unexpected value.
+  if (decision !== "allow" && decision !== "deny") {
+    return { ok: false, message: "Invalid decision." };
+  }
+
   const supabase = await createClient();
 
   const { data: pass } = await supabase
@@ -146,13 +157,16 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
   const estateName = estate?.name ?? "";
 
   if (decision === "deny") {
-    await supabase.from("entry_log").insert({
+    const { error: logError } = await supabase.from("entry_log").insert({
       estate_id: pass.estate_id,
       pass_id: pass.id,
       guard_id: profile.id,
       result: "denied",
       reason: "Denied by guard",
     });
+    if (logError) {
+      return { ok: false, message: "Could not record this decision. Please try again." };
+    }
     after(() =>
       sendPushToResident(pass.resident_id, {
         title: "Visitor denied",
@@ -184,12 +198,15 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
     };
   }
 
-  await supabase.from("entry_log").insert({
+  const { error: logError } = await supabase.from("entry_log").insert({
     estate_id: pass.estate_id,
     pass_id: pass.id,
     guard_id: profile.id,
     result: "allowed",
   });
+  if (logError) {
+    return { ok: false, message: "Could not record this decision. Please try again." };
+  }
   after(() =>
     sendPushToResident(pass.resident_id, {
       title: "Visitor let in",
@@ -283,7 +300,20 @@ export async function logManualEntry(input: {
     return { ok: false, message: "Could not confirm that resident. Please try again." };
   }
 
-  await supabase.from("entry_log").insert({
+  if (input.decision === "allow") {
+    const { data: blockedRows, error: blockedError } = await supabase
+      .from("blocked_list")
+      .select("visitor_name, vehicle_plate")
+      .eq("estate_id", profile.estate_id);
+    if (blockedError || isVisitorBlocked(blockedRows ?? [], visitorName, vehiclePlate)) {
+      return {
+        ok: false,
+        message: "This visitor is on the blocked list. Contact the estate manager before letting them in.",
+      };
+    }
+  }
+
+  const { error: logError } = await supabase.from("entry_log").insert({
     estate_id: profile.estate_id,
     guard_id: profile.id,
     house_id: input.houseId,
@@ -294,6 +324,9 @@ export async function logManualEntry(input: {
     result: input.decision === "allow" ? "allowed" : "denied",
     reason: input.decision === "deny" ? "Turned away after a phone call with the resident" : null,
   });
+  if (logError) {
+    return { ok: false, message: "Could not record this decision. Please try again." };
+  }
 
   const { data: estate } = await supabase.from("estates").select("name").eq("id", profile.estate_id).single();
   const estateName = estate?.name ?? "";

@@ -42,12 +42,16 @@ export default async function ShiftLogPage() {
   // day. It resets automatically the moment a new day starts.
   const { start: dayStart, end: dayEnd } = harareDayRangeUtc(harareToday());
 
+  // A shift that started yesterday and is still open (or ended after
+  // midnight) overlaps today even though started_at is before dayStart -
+  // filtering on started_at alone would drop it and show "no shift
+  // recorded" for a guard who's actually on duty right now.
   const { data: todayShifts } = await supabase
     .from("shifts")
     .select("started_at, ended_at")
     .eq("guard_id", profile.id)
-    .gte("started_at", dayStart)
     .lt("started_at", dayEnd)
+    .or(`ended_at.is.null,ended_at.gte.${dayStart}`)
     .order("started_at", { ascending: true });
 
   const shifts = todayShifts ?? [];

@@ -22,6 +22,17 @@ describe("toCsv", () => {
     expect(toCsv(["a", "b"], [[null, undefined]])).toBe("a,b\r\n,");
   });
 
+  test("neutralizes a value that looks like a spreadsheet formula", () => {
+    expect(toCsv(["name"], [["=SUM(1,1)"]])).toBe('name\r\n"\'=SUM(1,1)"');
+    expect(toCsv(["name"], [["+1234"]])).toBe("name\r\n'+1234");
+    expect(toCsv(["name"], [["-1234"]])).toBe("name\r\n'-1234");
+    expect(toCsv(["name"], [["@mention"]])).toBe("name\r\n'@mention");
+  });
+
+  test("leaves an ordinary value starting with a letter or digit alone", () => {
+    expect(toCsv(["name"], [["Tendai Moyo"]])).toBe("name\r\nTendai Moyo");
+  });
+
   test("handles multiple rows", () => {
     expect(
       toCsv(

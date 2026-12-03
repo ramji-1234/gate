@@ -36,6 +36,7 @@ export default async function PassCreatedPage({ params }: { params: Promise<{ id
       "id, code, visitor_name, visitor_phone, vehicle_plate, pass_type, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, house:houses(label)",
     )
     .eq("id", id)
+    .eq("resident_id", profile.id)
     .single();
 
   if (!pass) {

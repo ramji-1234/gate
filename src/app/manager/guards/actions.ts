@@ -119,12 +119,16 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     }
   }
 
-  await supabase
+  const { error: profileError } = await supabase
     .from("profiles")
     .update({ full_name: fullName, email: newEmail, phone })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
     .eq("role", "guard");
+
+  if (profileError) {
+    return { ok: false, message: "Could not save changes. Please try again." };
+  }
 
   revalidatePath("/manager/guards");
   return { ok: true };
