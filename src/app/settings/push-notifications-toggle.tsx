@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/button";
 import { subscribeToPush, unsubscribeFromPush } from "./actions";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -15,7 +14,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray;
 }
 
-type Status = "checking" | "unsupported" | "enabled" | "disabled" | "denied";
+type Status = "checking" | "unsupported" | "unavailable" | "enabled" | "disabled" | "denied";
 
 // Lets a resident turn on push notifications for their own visitors being
 // let in or turned away at the gate. Quietly hides itself on browsers
@@ -56,7 +55,7 @@ export function PushNotificationsToggle() {
       }
       const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!publicKey) {
-        setStatus("unsupported");
+        setStatus("unavailable");
         return;
       }
       const reg = await navigator.serviceWorker.ready;
@@ -96,25 +95,30 @@ export function PushNotificationsToggle() {
     return null;
   }
 
+  const helperText =
+    status === "denied"
+      ? "Blocked in your browser settings. Allow notifications for this site to turn it back on."
+      : status === "unavailable"
+        ? "Not set up yet. Try again later."
+        : "Get notified the moment your visitor is let in or turned away at the gate.";
+
   return (
     <div className="flex items-center justify-between gap-3">
       <div>
         <p className="text-sm font-semibold text-navy">Visitor notifications</p>
-        <p className="text-xs text-navy/60">
-          {status === "denied"
-            ? "Blocked in your browser settings. Allow notifications for this site to turn it back on."
-            : "Get notified the moment your visitor is let in or turned away at the gate."}
-        </p>
+        <p className="text-xs text-navy/60">{helperText}</p>
       </div>
-      {status === "enabled" ? (
-        <Button type="button" variant="outline" size="sm" fullWidth={false} loading={pending} onClick={disable}>
-          Turn off
-        </Button>
-      ) : status === "disabled" ? (
-        <Button type="button" size="sm" fullWidth={false} loading={pending} onClick={enable}>
-          Turn on
-        </Button>
-      ) : null}
+      <label className={`relative inline-flex h-7 w-12 shrink-0 items-center ${pending || status === "denied" || status === "unavailable" ? "opacity-50" : "cursor-pointer"}`}>
+        <input
+          type="checkbox"
+          className="peer sr-only"
+          checked={status === "enabled"}
+          disabled={pending || status === "denied" || status === "unavailable"}
+          onChange={(e) => (e.target.checked ? enable() : disable())}
+        />
+        <span className="absolute inset-0 rounded-full bg-navy/15 transition-colors peer-checked:bg-accent" />
+        <span className="absolute left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+      </label>
     </div>
   );
 }

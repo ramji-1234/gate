@@ -108,9 +108,7 @@ export default async function SettingsPage({
         <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
           <h2 className="text-base font-bold text-navy">Need help?</h2>
           <p className="text-sm text-navy/60">
-            {profile.role === "manager"
-              ? "Trouble with the app, a visitor, or anything else - send us a WhatsApp message and we will get back to you."
-              : "Trouble with the app, a visitor, or anything else - send your estate manager a WhatsApp message."}
+            {profile.role === "manager" ? "Message us on WhatsApp." : "Message your estate manager on WhatsApp."}
           </p>
           {supportWhatsappLink ? (
             <a
