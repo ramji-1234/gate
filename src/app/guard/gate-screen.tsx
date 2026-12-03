@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Check, CheckCircle2, Delete, Phone, ScrollText, X, XCircle } from "lucide-react";
+import { CalendarDays, Camera, Check, CheckCircle2, Delete, Phone, ScrollText, X, XCircle } from "lucide-react";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import {
   checkCode,
@@ -651,6 +651,14 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
         >
           My shift log
+        </LinkButton>
+        <LinkButton
+          href="/guard/schedule"
+          variant="ghost"
+          size="md"
+          icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
+        >
+          My schedule
         </LinkButton>
       </div>
     </div>
