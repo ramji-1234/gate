@@ -61,8 +61,8 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
   }, [onScan]);
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div id={ELEMENT_ID} className="aspect-square w-full max-w-md overflow-hidden rounded-[20px] bg-black" />
+    <div className="flex w-full max-w-md flex-col items-center gap-4">
+      <div id={ELEMENT_ID} className="aspect-square w-full overflow-hidden rounded-[20px] bg-black" />
       {error ? (
         <p className="animate-[banner-in_0.2s_ease-out] text-center text-sm font-medium text-danger">{error}</p>
       ) : null}
