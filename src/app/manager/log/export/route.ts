@@ -22,11 +22,13 @@ export async function GET(request: NextRequest) {
   const q = searchParams.get("q") || "";
   const resultParam = searchParams.get("result");
   const result = resultParam === "allowed" || resultParam === "denied" ? resultParam : undefined;
+  const exitParam = searchParams.get("exit");
+  const exitStatus = exitParam === "inside" || exitParam === "exited" ? exitParam : undefined;
 
-  const rows = await fetchLogRows(profile.estate_id, from, to, q, result);
+  const rows = await fetchLogRows(profile.estate_id, from, to, q, result, exitStatus);
 
   const csv = toCsv(
-    ["Date and time (Harare)", "Result", "Reason", "Visitor", "Visitor phone", "House", "Plate", "Code", "Guard"],
+    ["Date and time (Harare)", "Result", "Reason", "Visitor", "Visitor phone", "House", "Plate", "Code", "Guard", "Exit"],
     rows.map((row) => [
       formatHarareDateTime(row.time_in),
       row.result,
@@ -37,6 +39,11 @@ export async function GET(request: NextRequest) {
       row.pass?.vehicle_plate ?? row.vehicle_plate ?? "",
       row.pass?.code ?? "",
       row.guard?.full_name ?? "",
+      row.result !== "allowed" || !row.pass
+        ? ""
+        : row.exit_confirmed_at
+          ? `Departed ${formatHarareDateTime(row.exit_confirmed_at)}`
+          : "Still inside",
     ]),
   );
 
