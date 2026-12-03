@@ -871,7 +871,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             size="md"
             icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
           >
-            My shift log
+            Shift logs
           </LinkButton>
           <LinkButton
             href="/guard/schedule"
@@ -879,7 +879,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             size="md"
             icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
           >
-            My schedule
+            Schedule
           </LinkButton>
         </div>
       </StickyActionBar>
