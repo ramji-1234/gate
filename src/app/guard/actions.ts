@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { evaluatePassValidity, isVisitorBlocked, type GateReason } from "@/lib/gate-check";
@@ -152,11 +153,13 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
       result: "denied",
       reason: "Denied by guard",
     });
-    await sendPushToResident(pass.resident_id, {
-      title: "Visitor denied",
-      body: `${estateName}\n${pass.visitor_name} was not let in at the gate.`,
-      url: "/resident",
-    });
+    after(() =>
+      sendPushToResident(pass.resident_id, {
+        title: "Visitor denied",
+        body: `${estateName}\n${pass.visitor_name} was not let in at the gate.`,
+        url: "/resident",
+      }),
+    );
     return { ok: true };
   }
 
@@ -187,11 +190,13 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
     guard_id: profile.id,
     result: "allowed",
   });
-  await sendPushToResident(pass.resident_id, {
-    title: "Visitor let in",
-    body: `${estateName}\n${pass.visitor_name} was let in at the gate.`,
-    url: "/resident",
-  });
+  after(() =>
+    sendPushToResident(pass.resident_id, {
+      title: "Visitor let in",
+      body: `${estateName}\n${pass.visitor_name} was let in at the gate.`,
+      url: "/resident",
+    }),
+  );
 
   return { ok: true };
 }
@@ -293,15 +298,17 @@ export async function logManualEntry(input: {
   const { data: estate } = await supabase.from("estates").select("name").eq("id", profile.estate_id).single();
   const estateName = estate?.name ?? "";
 
-  await sendPushToResident(input.approvedByProfileId, {
-    title: input.decision === "allow" ? "Visitor let in" : "Visitor denied",
-    body: `${estateName}\n${
-      input.decision === "allow"
-        ? `${visitorName} was let in at the gate.`
-        : `${visitorName} was not let in at the gate.`
-    }`,
-    url: "/resident",
-  });
+  after(() =>
+    sendPushToResident(input.approvedByProfileId, {
+      title: input.decision === "allow" ? "Visitor let in" : "Visitor denied",
+      body: `${estateName}\n${
+        input.decision === "allow"
+          ? `${visitorName} was let in at the gate.`
+          : `${visitorName} was not let in at the gate.`
+      }`,
+      url: "/resident",
+    }),
+  );
 
   return { ok: true };
 }

@@ -9,6 +9,17 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
   const scannerRef = useRef<import("html5-qrcode").Html5Qrcode | null>(null);
   const stoppedRef = useRef(false);
 
+  // Belt-and-braces on top of scanner.stop(): grab the actual camera stream
+  // ourselves and stop every track directly, so the device's camera-in-use
+  // indicator always clears even if the library's own cleanup doesn't run.
+  function stopCameraTracks() {
+    const video = document.querySelector<HTMLVideoElement>(`#${ELEMENT_ID} video`);
+    const stream = video?.srcObject;
+    if (stream instanceof MediaStream) {
+      stream.getTracks().forEach((track) => track.stop());
+    }
+  }
+
   useEffect(() => {
     stoppedRef.current = false;
     let cancelled = false;
@@ -28,7 +39,10 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
           scanner
             .stop()
             .catch(() => {})
-            .finally(() => onScan(decodedText.trim()));
+            .finally(() => {
+              stopCameraTracks();
+              onScan(decodedText.trim());
+            });
         };
         const onFrameFailure = () => {
           // ignored: fires continuously while no QR code is in view
@@ -71,6 +85,7 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
       } catch {
         // already stopped (or never started) - nothing to clean up
       }
+      stopCameraTracks();
     };
   }, [onScan]);
 
