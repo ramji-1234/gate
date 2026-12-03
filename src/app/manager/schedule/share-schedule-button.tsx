@@ -12,10 +12,16 @@ export function ShareScheduleButton({ text }: { text: string }) {
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: "Duty schedule", text });
-      } catch {
-        // The person cancelled the share sheet; nothing to do.
+        return;
+      } catch (err) {
+        // AbortError means the person cancelled the share sheet themselves
+        // - leave it alone. Any other error (e.g. DataError) means sharing
+        // genuinely failed, so fall through to the WhatsApp link below
+        // instead of leaving the manager with no feedback at all.
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
       }
-      return;
     }
     window.open(buildWhatsAppShareLink(text), "_blank", "noopener,noreferrer");
   }

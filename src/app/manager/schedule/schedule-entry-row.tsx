@@ -38,21 +38,25 @@ export function ScheduleEntryRow({ entry, guards }: { entry: ScheduleEntry; guar
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const res = await updateScheduleEntry(entry.id, {
-        guardId: String(formData.get("guardId") ?? ""),
-        dutyDate: String(formData.get("dutyDate") ?? ""),
-        shift: String(formData.get("shift") ?? ""),
-        status: String(formData.get("status") ?? ""),
-        note: String(formData.get("note") ?? ""),
-      });
-      if (!res.ok) {
-        setFormError(res.message);
-        return;
+      try {
+        const res = await updateScheduleEntry(entry.id, {
+          guardId: String(formData.get("guardId") ?? ""),
+          dutyDate: String(formData.get("dutyDate") ?? ""),
+          shift: String(formData.get("shift") ?? ""),
+          status: String(formData.get("status") ?? ""),
+          note: String(formData.get("note") ?? ""),
+        });
+        if (!res.ok) {
+          setFormError(res.message);
+          return;
+        }
+        setFormError(null);
+        setEditing(false);
+        router.refresh();
+        showToast("success", "Schedule updated");
+      } catch {
+        setFormError("Could not save changes. Please try again.");
       }
-      setFormError(null);
-      setEditing(false);
-      router.refresh();
-      showToast("success", "Schedule updated");
     });
   }
 
@@ -164,13 +168,17 @@ export function ScheduleEntryRow({ entry, guards }: { entry: ScheduleEntry; guar
           description={`This removes ${entry.guard_name}'s ${DUTY_SHIFTS[entry.shift].label.toLowerCase()} shift on this date entirely, with no record kept. To mark it cancelled instead (keeping a record), use Edit.`}
           confirmLabel="Remove"
           onConfirm={async () => {
-            const res = await removeScheduleEntry(entry.id);
-            if (!res.ok) {
-              showToast("error", res.message);
-              return;
+            try {
+              const res = await removeScheduleEntry(entry.id);
+              if (!res.ok) {
+                showToast("error", res.message);
+                return;
+              }
+              showToast("success", "Assignment removed");
+              router.refresh();
+            } catch {
+              showToast("error", "Could not remove that assignment. Please try again.");
             }
-            showToast("success", "Assignment removed");
-            router.refresh();
           }}
         />
       </div>

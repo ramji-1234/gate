@@ -31,16 +31,20 @@ export function AddScheduleEntryForm({ guards }: { guards: Guard[] }) {
     const shift = String(formData.get("shift") ?? "");
 
     startTransition(async () => {
-      const res = await addScheduleEntry({ guardId, dutyDate, shift });
-      if (!res.ok) {
-        setFormError(res.message);
-        return;
+      try {
+        const res = await addScheduleEntry({ guardId, dutyDate, shift });
+        if (!res.ok) {
+          setFormError(res.message);
+          return;
+        }
+        setFormError(null);
+        const guardName = guards.find((g) => g.id === guardId)?.full_name ?? "Guard";
+        showToast("success", `${guardName} added to the schedule`);
+        setFormKey((k) => k + 1);
+        router.refresh();
+      } catch {
+        setFormError("Could not add that assignment. Please try again.");
       }
-      setFormError(null);
-      const guardName = guards.find((g) => g.id === guardId)?.full_name ?? "Guard";
-      showToast("success", `${guardName} added to the schedule`);
-      setFormKey((k) => k + 1);
-      router.refresh();
     });
   }
 

@@ -23,7 +23,7 @@ export default async function GuardSchedulePage() {
 
   const supabase = await createClient();
   const today = harareToday();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("duty_schedule")
     .select("id, duty_date, shift, status, note")
     .eq("guard_id", profile.id)
@@ -31,7 +31,13 @@ export default async function GuardSchedulePage() {
     .order("duty_date", { ascending: true })
     .order("shift", { ascending: true });
 
-  const upcoming = (data ?? []) as ScheduleRow[];
+  if (error) {
+    console.error("duty_schedule query failed", error);
+  }
+
+  // A failed query must never be treated as "nothing scheduled" - that
+  // tells the guard they're free when assignments may well exist.
+  const upcoming = error ? [] : ((data ?? []) as ScheduleRow[]);
 
   return (
     <RoleShell
@@ -44,7 +50,12 @@ export default async function GuardSchedulePage() {
       <div className="flex flex-col gap-4">
         <h1 className="text-lg font-bold text-navy">My schedule</h1>
 
-        {upcoming.length === 0 ? (
+        {error ? (
+          <div className="rounded-[20px] border border-dashed border-danger/30 bg-white p-6 text-center">
+            <p className="text-base font-semibold text-danger">Couldn&apos;t load your schedule.</p>
+            <p className="mt-1 text-sm text-navy/60">Refresh the page to try again.</p>
+          </div>
+        ) : upcoming.length === 0 ? (
           <div className="rounded-[20px] border border-dashed border-navy/20 bg-white p-6 text-center">
             <p className="text-base font-semibold text-navy">No upcoming shifts scheduled yet.</p>
             <p className="mt-1 text-sm text-navy/60">Your estate manager will add them here.</p>
@@ -56,7 +67,9 @@ export default async function GuardSchedulePage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-col gap-1">
                     <p className="text-base font-semibold text-navy">
-                      {row.duty_date === today ? `Today, ${formatHarareDateShort(row.duty_date)}` : harareWeekdayLong(row.duty_date)}
+                      {row.duty_date === today
+                        ? `Today, ${formatHarareDateShort(row.duty_date)}`
+                        : `${harareWeekdayLong(row.duty_date)}, ${formatHarareDateShort(row.duty_date)}`}
                     </p>
                     <p className="text-sm text-navy/60">
                       {DUTY_SHIFTS[row.shift].label} shift · {DUTY_SHIFTS[row.shift].start}-{DUTY_SHIFTS[row.shift].end}
