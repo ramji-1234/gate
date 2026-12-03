@@ -35,6 +35,17 @@ async function requireGuard() {
   return profile;
 }
 
+// Retries an audit insert once before giving up. These records matter for
+// spotting outages and counting attempts, so a single transient failure
+// shouldn't lose them - but there's no durable local queue to fall back on
+// here, so one retry is the practical limit before just logging it.
+async function insertAuditRecord(insert: () => PromiseLike<{ error: unknown }>, label: string): Promise<void> {
+  const first = await insert();
+  if (!first.error) return;
+  const second = await insert();
+  if (second.error) console.error(`${label} failed during outage (retried once)`, second.error);
+}
+
 export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
   const profile = await requireGuard();
   const code = rawCode.trim();
@@ -80,21 +91,21 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
       // way to tell a lookup outage from an actual block, and this way the
       // denial is also logged under its own reason for operators to spot.
       console.error("blocked_list lookup failed in checkCode", blockedError);
-      // Best-effort audit trail - if the outage is bad enough that these
-      // also fail, there's nothing more to do about it here, but at least
-      // log it server-side instead of silently losing the record too.
-      const { error: attemptError } = await supabase
-        .from("code_check_attempts")
-        .insert({ estate_id: profile.estate_id, guard_id: profile.id });
-      if (attemptError) console.error("code_check_attempts insert failed during outage", attemptError);
-      const { error: logInsertError } = await supabase.from("entry_log").insert({
-        estate_id: profile.estate_id,
-        pass_id: pass.id,
-        guard_id: profile.id,
-        result: "denied",
-        reason: "verification_unavailable",
-      });
-      if (logInsertError) console.error("entry_log insert failed during outage", logInsertError);
+      await insertAuditRecord(
+        () => supabase.from("code_check_attempts").insert({ estate_id: profile.estate_id, guard_id: profile.id }),
+        "code_check_attempts insert",
+      );
+      await insertAuditRecord(
+        () =>
+          supabase.from("entry_log").insert({
+            estate_id: profile.estate_id,
+            pass_id: pass.id,
+            guard_id: profile.id,
+            result: "denied",
+            reason: "verification_unavailable",
+          }),
+        "entry_log insert",
+      );
       return { status: "denied", reason: "verification_unavailable" };
     }
     isBlocked = isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);
