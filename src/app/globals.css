@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+:root {
+  --color-navy: #061a2e;
+  --color-accent: #00a3ff;
+  --color-success: #0e7a4f;
+  --color-danger: #c62828;
+  --color-bg: #f2f7fb;
+}
+
+@theme inline {
+  --color-navy: var(--color-navy);
+  --color-accent: var(--color-accent);
+  --color-success: var(--color-success);
+  --color-danger: var(--color-danger);
+  --color-bg: var(--color-bg);
+  --font-sans: var(--font-inter);
+}
+
+html,
+body {
+  /* The page itself should only ever scroll vertically. Without this, one
+     element being a few pixels too wide (easy to introduce by accident)
+     lets the whole page pan sideways on a phone, cutting content off the
+     left edge until the user scrolls back - horizontally-scrolling rows
+     like the tab bar still scroll fine, since they create their own
+     scroll container regardless of this. */
+  overflow-x: hidden;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-navy);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* For horizontally scrollable tab/chip rows: some browsers render a
+   scrollbar track that clips the bottom of rounded pill buttons unless
+   the scrollbar itself is hidden. Scrolling still works, it's just invisible. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: white;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+}
+
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes dot-bounce {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes swipe-hint {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  40% {
+    transform: translateX(28px);
+  }
+}
+
+/* Nudges a swipeable card right and back, once, shortly after it appears -
+   a hint that it can be swiped away, for anyone who wouldn't otherwise guess. */
+.swipe-hint {
+  animation: swipe-hint 0.9s ease-in-out 0.6s 1;
+}

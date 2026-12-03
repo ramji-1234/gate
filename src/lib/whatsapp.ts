@@ -1,0 +1,24 @@
+import { describeValidWindow, type PassWindow } from "@/lib/time";
+
+type PassForMessage = PassWindow & {
+  code: string;
+  visitor_name: string;
+};
+
+export function buildPassMessage(
+  pass: PassForMessage,
+  estateName: string,
+  houseLabel: string,
+  residentName: string,
+): string {
+  return (
+    `Hi ${pass.visitor_name}, here is your visitor access code for ${estateName}: ${pass.code}\n\n` +
+    `Please show this code to the guard at the gate, ${describeValidWindow(pass)}.\n\n` +
+    `Visiting: ${houseLabel} (${residentName})`
+  );
+}
+
+export function buildWhatsAppLink(phoneE164: string, message: string): string {
+  const phoneDigits = phoneE164.replace("+", "");
+  return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message)}`;
+}
