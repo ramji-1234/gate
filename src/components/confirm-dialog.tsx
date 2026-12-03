@@ -8,6 +8,9 @@ export function ConfirmDialog({
   triggerIcon,
   triggerClassName,
   hideTriggerLabel = false,
+  hideTrigger = false,
+  open: openProp,
+  onOpenChange,
   title,
   description,
   confirmLabel,
@@ -18,14 +21,24 @@ export function ConfirmDialog({
   triggerIcon?: ReactNode;
   triggerClassName?: string;
   hideTriggerLabel?: boolean;
+  /** Skip rendering the built-in trigger button, for callers that open this dialog from their own UI via `open`/`onOpenChange`. */
+  hideTrigger?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   description: string;
   confirmLabel: string;
   confirmVariant?: "danger" | "primary";
   onConfirm: () => void | Promise<void>;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = openProp ?? internalOpen;
   const [pending, startTransition] = useTransition();
+
+  function setOpen(next: boolean) {
+    onOpenChange?.(next);
+    if (openProp === undefined) setInternalOpen(next);
+  }
 
   function handleConfirm() {
     startTransition(async () => {
@@ -36,15 +49,17 @@ export function ConfirmDialog({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={triggerClassName}
-        aria-label={hideTriggerLabel ? triggerLabel : undefined}
-      >
-        {triggerIcon}
-        {hideTriggerLabel ? <span className="sr-only">{triggerLabel}</span> : triggerLabel}
-      </button>
+      {hideTrigger ? null : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={triggerClassName}
+          aria-label={hideTriggerLabel ? triggerLabel : undefined}
+        >
+          {triggerIcon}
+          {hideTriggerLabel ? <span className="sr-only">{triggerLabel}</span> : triggerLabel}
+        </button>
+      )}
 
       {open ? (
         <div
