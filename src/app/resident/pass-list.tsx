@@ -154,13 +154,13 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }
               className="flex items-center gap-1.5 text-sm font-semibold text-accent"
             >
               <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Edit arrival time
+              Edit time
             </button>
           ) : null}
           {canEditTime ? (
             <form action={cancelPass.bind(null, pass.id)}>
               <SubmitTextButton className="text-sm font-semibold text-danger active:opacity-70">
-                Cancel this pass
+                Cancel pass
               </SubmitTextButton>
             </form>
           ) : null}
