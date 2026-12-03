@@ -153,7 +153,7 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
       reason: "Denied by guard",
     });
     await sendPushToResident(pass.resident_id, {
-      title: "Vaultex",
+      title: "Visitor denied",
       body: `${estateName}\n${pass.visitor_name} was not let in at the gate.`,
       url: "/resident",
     });
@@ -188,7 +188,7 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
     result: "allowed",
   });
   await sendPushToResident(pass.resident_id, {
-    title: "Vaultex",
+    title: "Visitor let in",
     body: `${estateName}\n${pass.visitor_name} was let in at the gate.`,
     url: "/resident",
   });
@@ -294,7 +294,7 @@ export async function logManualEntry(input: {
   const estateName = estate?.name ?? "";
 
   await sendPushToResident(input.approvedByProfileId, {
-    title: "Vaultex",
+    title: input.decision === "allow" ? "Visitor let in" : "Visitor denied",
     body: `${estateName}\n${
       input.decision === "allow"
         ? `${visitorName} was let in at the gate.`
