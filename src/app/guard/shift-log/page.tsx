@@ -5,7 +5,7 @@ import { RoleShell } from "@/components/role-shell";
 import { LinkButton } from "@/components/link-button";
 import { createClient } from "@/lib/supabase/server";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
-import { formatHarareClockTime } from "@/lib/time";
+import { formatHarareClockTime, harareDayRangeUtc, harareToday } from "@/lib/time";
 
 type ShiftLogRow = {
   id: string;
@@ -35,29 +35,38 @@ export default async function ShiftLogPage() {
   }
 
   const supabase = await createClient();
-  const { data: shift } = await supabase
+
+  // A guard's shift log covers today's Harare calendar day, however many
+  // times they've signed in and out since midnight - not just their most
+  // recent sign-in, which would otherwise hide earlier logs from the same
+  // day. It resets automatically the moment a new day starts.
+  const { start: dayStart, end: dayEnd } = harareDayRangeUtc(harareToday());
+
+  const { data: todayShifts } = await supabase
     .from("shifts")
     .select("started_at, ended_at")
     .eq("guard_id", profile.id)
-    .order("started_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .gte("started_at", dayStart)
+    .lt("started_at", dayEnd)
+    .order("started_at", { ascending: true });
+
+  const shifts = todayShifts ?? [];
+  const firstShiftStart = shifts[0]?.started_at ?? null;
+  const lastShift = shifts[shifts.length - 1] ?? null;
+  const isOnDuty = lastShift ? lastShift.ended_at === null : false;
 
   let rows: ShiftLogRow[] = [];
-  if (shift) {
-    let query = supabase
+  if (firstShiftStart) {
+    const { data } = await supabase
       .from("entry_log")
       .select(
         "id, result, reason, time_in, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(visitor_name, visitor_phone, vehicle_plate, house:houses(label))",
       )
       .eq("estate_id", profile.estate_id)
       .eq("guard_id", profile.id)
-      .gte("time_in", shift.started_at)
+      .gte("time_in", dayStart)
+      .lt("time_in", dayEnd)
       .order("time_in", { ascending: false });
-    if (shift.ended_at) {
-      query = query.lte("time_in", shift.ended_at);
-    }
-    const { data } = await query;
     rows = (data ?? []) as unknown as ShiftLogRow[];
   }
 
@@ -72,22 +81,22 @@ export default async function ShiftLogPage() {
       <div className="flex flex-col gap-4">
         <h1 className="text-lg font-bold text-navy">My shift log</h1>
 
-        {!shift ? (
+        {!firstShiftStart ? (
           <div className="rounded-[20px] border border-dashed border-navy/20 bg-white p-6 text-center">
-            <p className="text-base font-semibold text-navy">No shift recorded yet.</p>
+            <p className="text-base font-semibold text-navy">No shift recorded yet today.</p>
             <p className="mt-1 text-sm text-navy/60">Your shift starts the moment you sign in.</p>
           </div>
         ) : (
           <>
             <p className="text-sm text-navy/60">
-              {shift.ended_at
-                ? `Last shift: ${formatHarareClockTime(shift.started_at)} to ${formatHarareClockTime(shift.ended_at)}`
-                : `Current shift: since ${formatHarareClockTime(shift.started_at)}`}
+              {isOnDuty
+                ? `On duty today since ${formatHarareClockTime(firstShiftStart)}`
+                : `Today's shift: ${formatHarareClockTime(firstShiftStart)} to ${formatHarareClockTime(lastShift!.ended_at!)}`}
             </p>
 
             {rows.length === 0 ? (
               <div className="rounded-[20px] border border-dashed border-navy/20 bg-white p-6 text-center">
-                <p className="text-base font-semibold text-navy">No codes checked yet this shift.</p>
+                <p className="text-base font-semibold text-navy">No codes checked yet today.</p>
               </div>
             ) : (
               <>
