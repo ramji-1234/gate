@@ -5,6 +5,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { withToast } from "@/lib/toast-redirect";
 import { harareToday } from "@/lib/time";
+import { generatePassCode } from "@/lib/pass-code";
 
 export async function updateArrivalWindow(
   passId: string,
@@ -78,4 +79,67 @@ export async function cancelPass(passId: string) {
   }
 
   redirect(withToast("/resident", "success", "Pass cancelled"));
+}
+
+export type GenerateExitCodeResult = { ok: true; code: string } | { ok: false; message: string };
+
+// Lets a resident generate a one-time code for a guard to check at the gate
+// when a visitor who has already arrived (an "allowed" entry_log row) is
+// ready to leave. Idempotent: calling this again for a visit that already
+// has a code just returns that same code instead of generating a new one.
+export async function generateExitCode(entryLogId: string): Promise<GenerateExitCodeResult> {
+  const { profile } = await requireProfile();
+  if (profile.role !== "resident") {
+    redirect("/");
+  }
+
+  const supabase = await createClient();
+
+  const { data: visit } = await supabase
+    .from("entry_log")
+    .select("id, result, exit_code, exit_confirmed_at")
+    .eq("id", entryLogId)
+    .maybeSingle();
+
+  if (!visit) {
+    return { ok: false, message: "This visit could not be found." };
+  }
+  if (visit.exit_code) {
+    return { ok: true, code: visit.exit_code };
+  }
+  if (visit.result !== "allowed" || visit.exit_confirmed_at) {
+    return { ok: false, message: "This visit has already ended." };
+  }
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = generatePassCode();
+    const { data: updated, error } = await supabase
+      .from("entry_log")
+      .update({ exit_code: code, exit_code_generated_at: new Date().toISOString() })
+      .eq("id", entryLogId)
+      .is("exit_code", null)
+      .select("id");
+
+    if (!error && updated && updated.length > 0) {
+      return { ok: true, code };
+    }
+
+    if (error && (error as { code?: string }).code !== "23505") {
+      return { ok: false, message: "Something went wrong. Please try again." };
+    }
+
+    if (!error && (!updated || updated.length === 0)) {
+      // A concurrent request (e.g. a double-tap) already generated a code
+      // for this visit - fetch and return it instead of retrying a
+      // precondition that will never be true again.
+      const { data: fresh } = await supabase.from("entry_log").select("exit_code").eq("id", entryLogId).maybeSingle();
+      return fresh?.exit_code
+        ? { ok: true, code: fresh.exit_code }
+        : { ok: false, message: "Something went wrong. Please try again." };
+    }
+    // error.code === "23505": this code collided with another estate-wide
+    // pending exit code - loop and try a fresh one.
+  }
+
+  return { ok: false, message: "Could not generate a unique code. Please try again." };
 }

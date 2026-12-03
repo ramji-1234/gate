@@ -1,4 +1,4 @@
-import { AlertCircle, Car, Download, Hash, Home, Phone, Search, ShieldCheck } from "lucide-react";
+import { AlertCircle, Car, CheckCircle2, Download, Hash, Home, LogOut, Phone, Search, ShieldCheck } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
@@ -18,7 +18,7 @@ const inputClass = "h-12 rounded-[20px] border border-navy/15 bg-white px-3 text
 export default async function LogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; q?: string; result?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; q?: string; result?: string; exit?: string }>;
 }) {
   const { profile } = await requireProfile();
 
@@ -27,16 +27,18 @@ export default async function LogPage({
   const to = params.to || harareToday();
   const q = params.q || "";
   const result = params.result === "allowed" || params.result === "denied" ? params.result : undefined;
+  const exitStatus = params.exit === "inside" || params.exit === "exited" ? params.exit : undefined;
 
-  const rows = await fetchLogRows(profile.estate_id, from, to, q, result);
+  const rows = await fetchLogRows(profile.estate_id, from, to, q, result, exitStatus);
 
   const resultQuery = result ? `&result=${result}` : "";
-  const exportHref = `/manager/log/export?from=${from}&to=${to}&q=${encodeURIComponent(q)}${resultQuery}`;
+  const exitQuery = exitStatus ? `&exit=${exitStatus}` : "";
+  const exportHref = `/manager/log/export?from=${from}&to=${to}&q=${encodeURIComponent(q)}${resultQuery}${exitQuery}`;
 
   return (
     <>
       <form className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-3 lg:flex-row">
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap">
           <label className="flex flex-col gap-1 lg:w-44 lg:shrink-0">
             <span className="text-sm font-semibold text-navy">From</span>
             <DateField name="from" defaultValue={from} />
@@ -45,7 +47,7 @@ export default async function LogPage({
             <span className="text-sm font-semibold text-navy">To</span>
             <DateField name="to" defaultValue={to} />
           </label>
-          <label className="flex flex-1 flex-col gap-1">
+          <label className="flex flex-1 flex-col gap-1 lg:min-w-[220px]">
             <span className="text-sm font-semibold text-navy">Search (name, house, code or guard)</span>
             <input type="text" name="q" defaultValue={q} className={inputClass} />
           </label>
@@ -55,6 +57,14 @@ export default async function LogPage({
               <option value="">All</option>
               <option value="allowed">Let in</option>
               <option value="denied">Denied</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 lg:w-40 lg:shrink-0">
+            <span className="text-sm font-semibold text-navy">Visitor status</span>
+            <select name="exit" defaultValue={exitStatus ?? ""} className={inputClass}>
+              <option value="">All</option>
+              <option value="inside">Still inside</option>
+              <option value="exited">Departed</option>
             </select>
           </label>
         </div>
@@ -122,6 +132,19 @@ export default async function LogPage({
                       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {reasonLabel(row.reason)}
                     </p>
+                  ) : null}
+                  {row.result === "allowed" && row.pass ? (
+                    row.exit_confirmed_at ? (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-navy/50">
+                        <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        Departed {formatHarareDateTime(row.exit_confirmed_at)}
+                      </p>
+                    ) : (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-success">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        Still inside
+                      </p>
+                    )
                   ) : null}
                 </div>
                 <span
