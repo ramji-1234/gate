@@ -139,7 +139,7 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }
       {editingTime ? (
         <ArrivalTimeEditor pass={pass} onDone={() => setEditingTime(false)} />
       ) : (
-        <div className="flex items-center gap-4">
+        <div className="flex items-center justify-center gap-4">
           <Link
             href={`/resident/passes/${pass.id}`}
             className="flex items-center gap-1.5 text-sm font-semibold text-accent"
