@@ -46,11 +46,13 @@ export async function requestPasswordReset(formData: FormData) {
     redirectTo: `${await resolveSiteOrigin()}/auth/confirm`,
   });
 
-  // Same message whether or not that email has an account (and whether or
-  // not the send itself failed), so this can't be used to check which
-  // emails are registered.
+  // Always the same message whether or not that email has an account, and
+  // whether or not the send itself failed - some Supabase error responses
+  // only happen for an email that's actually registered, so branching the
+  // visible message on `error` would let a caller tell which emails exist.
+  // A real send failure is only logged server-side instead.
   if (error) {
-    redirect(withToast("/login", "error", "Could not send a reset link right now. Please try again."));
+    console.error("resetPasswordForEmail failed", error);
   }
 
   redirect(

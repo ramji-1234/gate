@@ -119,19 +119,35 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     }
   }
 
-  const { error: profileError } = await supabase
+  const { data: updatedRows, error: profileError } = await supabase
     .from("profiles")
     .update({ full_name: fullName, email: newEmail, phone })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
-    .eq("role", "guard");
+    .eq("role", "guard")
+    .select("id");
 
-  if (profileError) {
+  // Supabase reports no error when the update matches zero rows (e.g. the
+  // guard stopped matching these filters between the lookup above and this
+  // write), so an empty result has to be treated as a failure too - not
+  // just a non-null error - or this would report success without having
+  // changed anything.
+  if (profileError || !updatedRows || updatedRows.length === 0) {
     // The auth email already changed above - put it back so the login
     // email and profiles.email don't end up out of sync just because
     // this second write failed.
     if (admin) {
-      await admin.auth.admin.updateUserById(profileId, { email: current.email, email_confirm: true });
+      const { error: rollbackError } = await admin.auth.admin.updateUserById(profileId, {
+        email: current.email,
+        email_confirm: true,
+      });
+      if (rollbackError) {
+        return {
+          ok: false,
+          message:
+            "Could not save changes, and could not undo the email change either - this guard's login email may now differ from what's shown here. Please contact support.",
+        };
+      }
     }
     return { ok: false, message: "Could not save changes. Please try again." };
   }

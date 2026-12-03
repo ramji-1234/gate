@@ -35,6 +35,17 @@ async function requireGuard() {
   return profile;
 }
 
+// Retries an audit insert once before giving up. These records matter for
+// spotting outages and counting attempts, so a single transient failure
+// shouldn't lose them - but there's no durable local queue to fall back on
+// here, so one retry is the practical limit before just logging it.
+async function insertAuditRecord(insert: () => PromiseLike<{ error: unknown }>, label: string): Promise<void> {
+  const first = await insert();
+  if (!first.error) return;
+  const second = await insert();
+  if (second.error) console.error(`${label} failed during outage (retried once)`, second.error);
+}
+
 export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
   const profile = await requireGuard();
   const code = rawCode.trim();
@@ -73,9 +84,31 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
       .from("blocked_list")
       .select("visitor_name, vehicle_plate")
       .eq("estate_id", profile.estate_id);
-    // Fail safe: if the blocked list can't be read, treat the visitor as
-    // blocked rather than silently letting a blocked visitor through.
-    isBlocked = blockedError ? true : isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);
+    if (blockedError) {
+      // Fail safe: still deny entry if the blocked list can't be read, but
+      // say so distinctly rather than claiming this specific visitor is
+      // blocked - a guard seeing a run of "blocked" denials would have no
+      // way to tell a lookup outage from an actual block, and this way the
+      // denial is also logged under its own reason for operators to spot.
+      console.error("blocked_list lookup failed in checkCode", blockedError);
+      await insertAuditRecord(
+        () => supabase.from("code_check_attempts").insert({ estate_id: profile.estate_id, guard_id: profile.id }),
+        "code_check_attempts insert",
+      );
+      await insertAuditRecord(
+        () =>
+          supabase.from("entry_log").insert({
+            estate_id: profile.estate_id,
+            pass_id: pass.id,
+            guard_id: profile.id,
+            result: "denied",
+            reason: "verification_unavailable",
+          }),
+        "entry_log insert",
+      );
+      return { status: "denied", reason: "verification_unavailable" };
+    }
+    isBlocked = isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);
   }
 
   const result = evaluatePassValidity(
@@ -205,6 +238,29 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
     result: "allowed",
   });
   if (logError) {
+    if (pass.pass_type === "one_visit") {
+      // We already claimed the pass (status -> "used") above, but nothing
+      // was actually recorded - put it back so the guard can retry instead
+      // of the visitor being stuck with a "used" pass and no entry logged.
+      const { data: restored, error: restoreError } = await supabase
+        .from("visitor_passes")
+        .update({ status: "active" })
+        .eq("id", pass.id)
+        .eq("status", "used")
+        .select("id");
+
+      // If the restore itself failed, telling the guard to "try again" is
+      // misleading - the pass is still stuck "used", so a retry would just
+      // fail again with no record of the original visit either. Say so
+      // plainly instead of implying a simple retry will work.
+      if (restoreError || !restored || restored.length === 0) {
+        return {
+          ok: false,
+          message:
+            "Could not record this decision, and could not reopen the pass either. Use manual entry or contact the estate manager - don't just retry this code.",
+        };
+      }
+    }
     return { ok: false, message: "Could not record this decision. Please try again." };
   }
   after(() =>
@@ -305,7 +361,17 @@ export async function logManualEntry(input: {
       .from("blocked_list")
       .select("visitor_name, vehicle_plate")
       .eq("estate_id", profile.estate_id);
-    if (blockedError || isVisitorBlocked(blockedRows ?? [], visitorName, vehiclePlate)) {
+    if (blockedError) {
+      // Fail safe (still refuse to log this as allowed), but say so
+      // distinctly from an actual block so this doesn't look like the
+      // visitor was really on the blocked list.
+      console.error("blocked_list lookup failed in logManualEntry", blockedError);
+      return {
+        ok: false,
+        message: "Could not verify the blocked list right now. Please try again or contact the estate manager.",
+      };
+    }
+    if (isVisitorBlocked(blockedRows ?? [], visitorName, vehiclePlate)) {
       return {
         ok: false,
         message: "This visitor is on the blocked list. Contact the estate manager before letting them in.",

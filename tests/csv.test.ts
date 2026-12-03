@@ -18,6 +18,10 @@ describe("toCsv", () => {
     expect(toCsv(["note"], [["line one\nline two"]])).toBe('note\r\n"line one\nline two"');
   });
 
+  test("quotes a value containing a bare carriage return", () => {
+    expect(toCsv(["note"], [["line one\rline two"]])).toBe('note\r\n"line one\rline two"');
+  });
+
   test("turns null and undefined into an empty cell", () => {
     expect(toCsv(["a", "b"], [[null, undefined]])).toBe("a,b\r\n,");
   });
@@ -31,6 +35,11 @@ describe("toCsv", () => {
 
   test("leaves an ordinary value starting with a letter or digit alone", () => {
     expect(toCsv(["name"], [["Tendai Moyo"]])).toBe("name\r\nTendai Moyo");
+  });
+
+  test("neutralizes a formula marker that's hidden behind leading whitespace", () => {
+    expect(toCsv(["name"], [[" +1234"]])).toBe("name\r\n' +1234");
+    expect(toCsv(["name"], [["\t=1+1"]])).toBe("name\r\n'\t=1+1");
   });
 
   test("handles multiple rows", () => {
