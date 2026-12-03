@@ -27,6 +27,9 @@ export async function createPass(formData: FormData) {
   const arrivalStart = String(formData.get("arrival_time_start") ?? "");
   const arrivalEnd = String(formData.get("arrival_time_end") ?? "");
   const rememberVisitor = formData.get("remember_visitor") === "on";
+  const passKindRaw = String(formData.get("pass_kind") ?? "entry");
+  const passKind = passKindRaw === "exit" ? "exit" : "entry";
+  const linkedPassIdRaw = String(formData.get("linked_pass_id") ?? "").trim();
 
   const errors: string[] = [];
 
@@ -82,11 +85,28 @@ export async function createPass(formData: FormData) {
     }
   }
 
+  const supabase = await createClient();
+
+  let linkedPassId: string | null = null;
+  if (passKind === "exit" && linkedPassIdRaw) {
+    const { data: linked } = await supabase
+      .from("visitor_passes")
+      .select("id")
+      .eq("id", linkedPassIdRaw)
+      .eq("resident_id", profile.id)
+      .eq("pass_kind", "entry")
+      .eq("status", "active")
+      .maybeSingle();
+    if (!linked) {
+      errors.push("Choose one of your own active entry codes to link this exit code to, or leave it unlinked.");
+    } else {
+      linkedPassId = linked.id;
+    }
+  }
+
   if (errors.length > 0) {
     redirect(`/resident/new?error=${encodeURIComponent(errors.join(" "))}`);
   }
-
-  const supabase = await createClient();
 
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = generatePassCode();
@@ -106,6 +126,8 @@ export async function createPass(formData: FormData) {
         arrival_time_start: arrivalStart,
         arrival_time_end: arrivalEnd,
         recurring_days: recurringDays,
+        pass_kind: passKind,
+        linked_pass_id: linkedPassId,
       })
       .select("id")
       .single();
@@ -125,7 +147,9 @@ export async function createPass(formData: FormData) {
             { onConflict: "resident_id,full_name" },
           );
       }
-      redirect(withToast(`/resident/passes/${data.id}`, "success", "Pass created"));
+      redirect(
+        withToast(`/resident/passes/${data.id}`, "success", passKind === "exit" ? "Exit code created" : "Pass created"),
+      );
     }
 
     // 23505 = Postgres unique_violation: another active pass in this

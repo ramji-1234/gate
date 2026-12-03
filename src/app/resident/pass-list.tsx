@@ -41,6 +41,8 @@ export type PassRow = {
   valid_until: string;
   arrival_time_start: string;
   arrival_time_end: string;
+  pass_kind: "entry" | "exit";
+  linked_pass_id: string | null;
   display: DisplayStatus;
 };
 
@@ -169,10 +171,12 @@ function PassCard({
   pass,
   lastArrival,
   estateName,
+  linkedVisitorName,
 }: {
   pass: PassRow;
   lastArrival?: LastArrival;
   estateName: string;
+  linkedVisitorName?: string;
 }) {
   const StatusIcon = STATUS_ICONS[pass.display];
   const [editingTime, setEditingTime] = useState(false);
@@ -181,14 +185,24 @@ function PassCard({
   // visit, so gating on "used" (which only ever happens for a one_visit
   // pass) would hide this for every recurring visitor. What actually
   // matters is whether there's a logged arrival for this pass that hasn't
-  // exited yet, same condition the server itself checks.
-  const canGenerateExitCode = lastArrival != null && !lastArrival.exitConfirmedAt;
+  // exited yet, same condition the server itself checks. Only applies to
+  // entry-kind passes - an exit-kind pass's own code already lets the
+  // guest leave, so there's nothing to additionally generate here.
+  const canGenerateExitCode = pass.pass_kind === "entry" && lastArrival != null && !lastArrival.exitConfirmedAt;
 
   return (
     <li className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <p className="text-lg font-semibold text-navy">{pass.visitor_name}</p>
+          <p className="flex items-center gap-1.5 text-lg font-semibold text-navy">
+            {pass.visitor_name}
+            {pass.pass_kind === "exit" ? (
+              <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-navy/10 px-2 py-0.5 text-xs font-semibold text-navy/60">
+                <LogOut className="h-3 w-3 shrink-0" aria-hidden="true" />
+                Exit code
+              </span>
+            ) : null}
+          </p>
           <p className="flex items-center gap-1.5 text-sm text-navy/60">
             <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {pass.pass_type === "one_visit" ? formatHarareDateShort(pass.valid_from) : "Recurring"}
@@ -201,6 +215,9 @@ function PassCard({
               {pass.vehicle_plate}
             </p>
           ) : null}
+          {pass.pass_kind === "exit" && linkedVisitorName ? (
+            <p className="text-sm text-navy/60">Linked to {linkedVisitorName}&apos;s entry code</p>
+          ) : null}
         </div>
         <span
           className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${BADGE_CLASSES[pass.display]}`}
@@ -210,6 +227,11 @@ function PassCard({
         </span>
       </div>
 
+      {pass.pass_kind === "exit" ? (
+        <p className="text-xs font-semibold uppercase tracking-wide text-navy/50">
+          Show this to the guard when leaving
+        </p>
+      ) : null}
       <PassCodeChip code={pass.code} />
 
       {lastArrival ? (
@@ -284,10 +306,12 @@ export function ResidentPassList({
   rows,
   lastArrivalByPass,
   estateName,
+  visitorNameByPassId,
 }: {
   rows: PassRow[];
   lastArrivalByPass: Record<string, LastArrival>;
   estateName: string;
+  visitorNameByPassId: Record<string, string>;
 }) {
   const [tab, setTab] = useState<"all" | DisplayStatus>("all");
   const [query, setQuery] = useState("");
@@ -383,7 +407,13 @@ export function ResidentPassList({
               </div>
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {(expanded.active ? activeNow : activeNow.slice(0, GROUP_PREVIEW_COUNT)).map((pass) => (
-                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} estateName={estateName} />
+                  <PassCard
+                    key={pass.id}
+                    pass={pass}
+                    lastArrival={lastArrivalByPass[pass.id]}
+                    estateName={estateName}
+                    linkedVisitorName={pass.linked_pass_id ? visitorNameByPassId[pass.linked_pass_id] : undefined}
+                  />
                 ))}
               </ul>
             </section>
@@ -405,7 +435,13 @@ export function ResidentPassList({
               </div>
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {(expanded.upcoming ? upcoming : upcoming.slice(0, GROUP_PREVIEW_COUNT)).map((pass) => (
-                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} estateName={estateName} />
+                  <PassCard
+                    key={pass.id}
+                    pass={pass}
+                    lastArrival={lastArrivalByPass[pass.id]}
+                    estateName={estateName}
+                    linkedVisitorName={pass.linked_pass_id ? visitorNameByPassId[pass.linked_pass_id] : undefined}
+                  />
                 ))}
               </ul>
             </section>
@@ -427,7 +463,13 @@ export function ResidentPassList({
               </div>
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {(expanded.past ? past : past.slice(0, GROUP_PREVIEW_COUNT)).map((pass) => (
-                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} estateName={estateName} />
+                  <PassCard
+                    key={pass.id}
+                    pass={pass}
+                    lastArrival={lastArrivalByPass[pass.id]}
+                    estateName={estateName}
+                    linkedVisitorName={pass.linked_pass_id ? visitorNameByPassId[pass.linked_pass_id] : undefined}
+                  />
                 ))}
               </ul>
             </section>
@@ -440,7 +482,13 @@ export function ResidentPassList({
       ) : (
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {filtered.map((pass) => (
-            <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} estateName={estateName} />
+            <PassCard
+              key={pass.id}
+              pass={pass}
+              lastArrival={lastArrivalByPass[pass.id]}
+              estateName={estateName}
+              linkedVisitorName={pass.linked_pass_id ? visitorNameByPassId[pass.linked_pass_id] : undefined}
+            />
           ))}
         </ul>
       )}

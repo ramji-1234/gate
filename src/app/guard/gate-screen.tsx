@@ -290,11 +290,16 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
   async function handleConfirmExit() {
     if (exitResult?.status !== "valid") return;
-    const visitorName = exitResult.visit.visitorName;
+    const visit = exitResult.visit;
+    const visitorName = visit.visitorName;
     setConfirmingExit(true);
     let res;
     try {
-      res = await confirmExit(exitResult.visit.entryLogId);
+      res = await confirmExit(
+        visit.kind === "arrival"
+          ? { kind: "arrival", entryLogId: visit.entryLogId }
+          : { kind: "standing_pass", exitPassId: visit.exitPassId },
+      );
     } catch {
       setConfirmingExit(false);
       setExitConfirmError("Something went wrong logging that exit. Please try again.");
@@ -744,9 +749,13 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                   <span className="font-semibold">Plate:</span> {visit.vehiclePlate}
                 </p>
               ) : null}
-              <p>
-                <span className="font-semibold">Arrived:</span> {formatHarareDateTime(visit.arrivedAt)}
-              </p>
+              {visit.kind === "arrival" ? (
+                <p>
+                  <span className="font-semibold">Arrived:</span> {formatHarareDateTime(visit.arrivedAt)}
+                </p>
+              ) : (
+                <p className="text-white/90">Standing exit pass - no specific arrival to show.</p>
+              )}
             </div>
           </div>
 

@@ -20,13 +20,16 @@ export default async function ResidentHome() {
   const { data: passes } = await supabase
     .from("visitor_passes")
     .select(
-      "id, code, visitor_name, visitor_phone, vehicle_plate, pass_type, status, valid_from, valid_until, arrival_time_start, arrival_time_end",
+      "id, code, visitor_name, visitor_phone, vehicle_plate, pass_type, status, valid_from, valid_until, arrival_time_start, arrival_time_end, pass_kind, linked_pass_id",
     )
     .eq("resident_id", profile.id)
     .order("valid_from", { ascending: true });
 
   const today = harareToday();
   const rows = (passes ?? []).map((pass) => ({ ...pass, display: computeDisplayStatus(pass, today) }));
+  const visitorNameByPassId: Record<string, string> = Object.fromEntries(
+    rows.map((r) => [r.id, r.visitor_name]),
+  );
 
   const passIds = rows.map((r) => r.id);
   const lastArrivalByPass: Record<string, LastArrival> = {};
@@ -93,7 +96,12 @@ export default async function ResidentHome() {
 
       <GateApprovalList approvals={approvalRows} />
 
-      <ResidentPassList rows={rows} lastArrivalByPass={lastArrivalByPass} estateName={estateName} />
+      <ResidentPassList
+        rows={rows}
+        lastArrivalByPass={lastArrivalByPass}
+        estateName={estateName}
+        visitorNameByPassId={visitorNameByPassId}
+      />
     </RoleShell>
   );
 }

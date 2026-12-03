@@ -279,18 +279,30 @@ export type CheckExitCodeResult =
   | { status: "denied"; reason: GateReason }
   | {
       status: "valid";
-      visit: {
-        entryLogId: string;
-        visitorName: string;
-        houseLabel: string;
-        vehiclePlate: string | null;
-        arrivedAt: string;
-      };
+      visit:
+        | {
+            kind: "arrival";
+            entryLogId: string;
+            visitorName: string;
+            houseLabel: string;
+            vehiclePlate: string | null;
+            arrivedAt: string;
+          }
+        | {
+            kind: "standing_pass";
+            exitPassId: string;
+            visitorName: string;
+            houseLabel: string;
+            vehiclePlate: string | null;
+          };
     };
 
-// Mirrors checkCode, but looks up a visit that's already been logged as
-// "allowed" by its exit code instead of a pass by its entry code - used
-// when a visitor who arrived earlier is now leaving.
+// Mirrors checkCode, but looks up an exit instead of an entry. Two kinds of
+// exit code exist: a one-time code the resident generated after this guest
+// already arrived ("arrival", looked up by entry_log.exit_code), and a
+// standing entry/exit-style pass the resident created in advance ("standing
+// pass", looked up by visitor_passes where pass_kind = 'exit', validated
+// the same way an entry code is).
 export async function checkExitCode(rawCode: string): Promise<CheckExitCodeResult> {
   const profile = await requireGuard();
   const code = rawCode.trim();
@@ -320,35 +332,70 @@ export async function checkExitCode(rawCode: string): Promise<CheckExitCodeResul
     .is("exit_confirmed_at", null)
     .maybeSingle();
 
-  if (!visit) {
-    await supabase.from("code_check_attempts").insert({ estate_id: profile.estate_id, guard_id: profile.id });
-    return { status: "denied", reason: "not_found" };
+  if (visit) {
+    const pass = Array.isArray(visit.pass) ? visit.pass[0] : visit.pass;
+    const house = pass ? (Array.isArray(pass.house) ? pass.house[0] : pass.house) : null;
+
+    return {
+      status: "valid",
+      visit: {
+        kind: "arrival",
+        entryLogId: visit.id,
+        visitorName: pass?.visitor_name ?? "",
+        houseLabel: house?.label ?? "",
+        vehiclePlate: pass?.vehicle_plate ?? null,
+        arrivedAt: visit.time_in,
+      },
+    };
   }
 
-  const pass = Array.isArray(visit.pass) ? visit.pass[0] : visit.pass;
-  const house = pass ? (Array.isArray(pass.house) ? pass.house[0] : pass.house) : null;
+  const { data: exitPass } = await supabase
+    .from("visitor_passes")
+    .select(
+      "id, visitor_name, vehicle_plate, pass_type, status, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, house:houses(label)",
+    )
+    .eq("estate_id", profile.estate_id)
+    .eq("code", code)
+    .eq("pass_kind", "exit")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  // A standing exit pass isn't about letting someone in, so the blocked
+  // list (which exists to stop entry) has no bearing on whether a guest
+  // already on the property may leave.
+  const result = evaluatePassValidity(exitPass, false, {
+    today: harareToday(),
+    time: harareNowTime(),
+    isoDow: harareIsoDow(),
+  });
+
+  if (!result.ok) {
+    await supabase.from("code_check_attempts").insert({ estate_id: profile.estate_id, guard_id: profile.id });
+    return { status: "denied", reason: result.reason };
+  }
+
+  const exitHouse = Array.isArray(exitPass!.house) ? exitPass!.house[0] : exitPass!.house;
 
   return {
     status: "valid",
     visit: {
-      entryLogId: visit.id,
-      visitorName: pass?.visitor_name ?? "",
-      houseLabel: house?.label ?? "",
-      vehiclePlate: pass?.vehicle_plate ?? null,
-      arrivedAt: visit.time_in,
+      kind: "standing_pass",
+      exitPassId: exitPass!.id,
+      visitorName: exitPass!.visitor_name,
+      houseLabel: exitHouse?.label ?? "",
+      vehiclePlate: exitPass!.vehicle_plate,
     },
   };
 }
 
-export async function confirmExit(entryLogId: string): Promise<ConfirmEntryResult> {
-  const profile = await requireGuard();
+async function confirmArrivalExit(entryLogId: string, guardId: string): Promise<ConfirmEntryResult> {
   const supabase = await createClient();
 
   const { data: visit } = await supabase
     .from("entry_log")
     .select("id, estate_id, exit_code, exit_confirmed_at, pass:visitor_passes(resident_id, visitor_name)")
     .eq("id", entryLogId)
-    .eq("estate_id", profile.estate_id)
     .maybeSingle();
 
   if (!visit || !visit.exit_code || visit.exit_confirmed_at) {
@@ -357,7 +404,7 @@ export async function confirmExit(entryLogId: string): Promise<ConfirmEntryResul
 
   const { data: updated, error } = await supabase
     .from("entry_log")
-    .update({ exit_confirmed_at: new Date().toISOString(), exit_confirmed_by: profile.id })
+    .update({ exit_confirmed_at: new Date().toISOString(), exit_confirmed_by: guardId })
     .eq("id", entryLogId)
     .is("exit_confirmed_at", null)
     .select("id");
@@ -380,6 +427,135 @@ export async function confirmExit(entryLogId: string): Promise<ConfirmEntryResul
   }
 
   return { ok: true };
+}
+
+async function confirmStandingPassExit(exitPassId: string, guardId: string, estateId: string): Promise<ConfirmEntryResult> {
+  const supabase = await createClient();
+
+  const { data: exitPass } = await supabase
+    .from("visitor_passes")
+    .select("id, estate_id, resident_id, visitor_name, vehicle_plate, house_id, code, pass_type, status, linked_pass_id")
+    .eq("id", exitPassId)
+    .eq("estate_id", estateId)
+    .maybeSingle();
+
+  if (!exitPass || exitPass.status !== "active") {
+    return { ok: false, message: "This exit code could not be found or is no longer active. Please check it again." };
+  }
+
+  async function restoreOneVisitExitPass(): Promise<boolean> {
+    if (exitPass!.pass_type !== "one_visit") return true;
+    const { data: restored, error: restoreError } = await supabase
+      .from("visitor_passes")
+      .update({ status: "active" })
+      .eq("id", exitPass!.id)
+      .eq("status", "used")
+      .select("id");
+    return !restoreError && !!restored && restored.length > 0;
+  }
+
+  if (exitPass.pass_type === "one_visit") {
+    const { data: claimed } = await supabase
+      .from("visitor_passes")
+      .update({ status: "used" })
+      .eq("id", exitPass.id)
+      .eq("status", "active")
+      .select("id");
+
+    if (!claimed || claimed.length === 0) {
+      return {
+        ok: false,
+        message: "This exit code changed since you checked it (already used or cancelled). Please check it again.",
+      };
+    }
+  }
+
+  // If this exit pass is linked to a specific entry pass, try to close out
+  // that guest's current open visit - this is what flips their status from
+  // "still inside" to "departed" on the resident's own pass. If there's
+  // nothing open to close (no link, already departed, or lost a race),
+  // fall back to logging a brand new, unpaired exit event instead, so the
+  // exit is still recorded and the resident is still notified either way.
+  let closedExistingVisit = false;
+
+  if (exitPass.linked_pass_id) {
+    const { data: openVisit } = await supabase
+      .from("entry_log")
+      .select("id")
+      .eq("estate_id", exitPass.estate_id)
+      .eq("pass_id", exitPass.linked_pass_id)
+      .eq("result", "allowed")
+      .is("exit_confirmed_at", null)
+      .order("time_in", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (openVisit) {
+      const { data: updated, error } = await supabase
+        .from("entry_log")
+        .update({
+          exit_code: exitPass.code,
+          exit_code_generated_at: new Date().toISOString(),
+          exit_confirmed_at: new Date().toISOString(),
+          exit_confirmed_by: guardId,
+        })
+        .eq("id", openVisit.id)
+        .is("exit_confirmed_at", null)
+        .select("id");
+
+      closedExistingVisit = !error && !!updated && updated.length > 0;
+    }
+  }
+
+  if (!closedExistingVisit) {
+    const { error: logError } = await supabase.from("entry_log").insert({
+      estate_id: exitPass.estate_id,
+      pass_id: exitPass.id,
+      guard_id: guardId,
+      result: "allowed",
+      visitor_name: exitPass.visitor_name,
+      vehicle_plate: exitPass.vehicle_plate,
+      house_id: exitPass.house_id,
+      exit_code: exitPass.code,
+      exit_code_generated_at: new Date().toISOString(),
+      exit_confirmed_at: new Date().toISOString(),
+      exit_confirmed_by: guardId,
+    });
+
+    if (logError) {
+      if (!(await restoreOneVisitExitPass())) {
+        return {
+          ok: false,
+          message:
+            "Could not record this exit, and could not reopen the exit code either. Use manual entry logging or contact the estate manager - don't just retry this code.",
+        };
+      }
+      return { ok: false, message: "Could not record the exit. Please try again." };
+    }
+  }
+
+  const { data: estate } = await supabase.from("estates").select("name").eq("id", exitPass.estate_id).single();
+  const estateName = estate?.name ?? "";
+  after(() =>
+    sendPushToResident(exitPass.resident_id, {
+      title: "Visitor exited",
+      body: `${estateName}\n${exitPass.visitor_name} has left the estate.`,
+      url: "/resident",
+    }),
+  );
+
+  return { ok: true };
+}
+
+export async function confirmExit(
+  target: { kind: "arrival"; entryLogId: string } | { kind: "standing_pass"; exitPassId: string },
+): Promise<ConfirmEntryResult> {
+  const profile = await requireGuard();
+
+  if (target.kind === "arrival") {
+    return confirmArrivalExit(target.entryLogId, profile.id);
+  }
+  return confirmStandingPassExit(target.exitPassId, profile.id, profile.estate_id);
 }
 
 export type HouseOption = { id: string; label: string };
