@@ -82,9 +82,15 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
   async function submitCode(value: string) {
     setMode("checking");
-    const res = await checkCode(value);
-    setResult(res);
-    setMode("result");
+    try {
+      const res = await checkCode(value);
+      setResult(res);
+      setMode("result");
+    } catch {
+      setCode("");
+      setConfirmError("Something went wrong checking that code. Please try again.");
+      setMode("keypad");
+    }
   }
 
   function pressDigit(digit: string) {
@@ -121,7 +127,14 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     if (result?.status !== "valid") return;
     const visitorName = result.pass.visitor_name;
     setConfirming(true);
-    const res = await confirmEntry(result.pass.id, decision);
+    let res;
+    try {
+      res = await confirmEntry(result.pass.id, decision);
+    } catch {
+      setConfirming(false);
+      setConfirmError("Something went wrong logging that entry. Please try again.");
+      return;
+    }
     setConfirming(false);
     if (!res.ok) {
       setConfirmError(res.message);

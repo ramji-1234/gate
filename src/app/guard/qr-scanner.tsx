@@ -21,21 +21,34 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
         const scanner = new Html5Qrcode(ELEMENT_ID);
         scannerRef.current = scanner;
 
-        await scanner.start(
-          { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 260, height: 260 } },
-          (decodedText) => {
-            if (stoppedRef.current) return;
-            stoppedRef.current = true;
-            scanner
-              .stop()
-              .catch(() => {})
-              .finally(() => onScan(decodedText.trim()));
-          },
-          () => {
-            // ignored: fires continuously while no QR code is in view
-          },
-        );
+        const config = { fps: 10, qrbox: { width: 260, height: 260 } };
+        const onDecoded = (decodedText: string) => {
+          if (stoppedRef.current) return;
+          stoppedRef.current = true;
+          scanner
+            .stop()
+            .catch(() => {})
+            .finally(() => onScan(decodedText.trim()));
+        };
+        const onFrameFailure = () => {
+          // ignored: fires continuously while no QR code is in view
+        };
+
+        try {
+          // Phones have a rear ("environment") camera; laptops usually only
+          // have a front one, which this won't match.
+          await scanner.start({ facingMode: "environment" }, config, onDecoded, onFrameFailure);
+        } catch {
+          if (cancelled) return;
+          try {
+            await scanner.start({ facingMode: "user" }, config, onDecoded, onFrameFailure);
+          } catch {
+            if (cancelled) return;
+            const cameras = await Html5Qrcode.getCameras();
+            if (cancelled || cameras.length === 0) throw new Error("no camera available");
+            await scanner.start(cameras[0].id, config, onDecoded, onFrameFailure);
+          }
+        }
       } catch {
         if (!cancelled) {
           setError("Could not open the camera. Check camera permission, or use the keypad instead.");
