@@ -100,13 +100,13 @@ export function PushNotificationsToggle() {
       ? "Blocked in your browser settings. Allow notifications for this site to turn it back on."
       : status === "unavailable"
         ? "Not set up yet. Try again later."
-        : "Get notified the moment your visitor is let in or turned away at the gate.";
+        : null;
 
   return (
     <div className="flex items-center justify-between gap-3">
       <div>
-        <p className="text-sm font-semibold text-navy">Visitor notifications</p>
-        <p className="text-xs text-navy/60">{helperText}</p>
+        <p className="text-sm font-semibold text-navy">Visitor notification</p>
+        {helperText ? <p className="text-xs text-navy/60">{helperText}</p> : null}
       </div>
       <label className={`relative inline-flex h-7 w-12 shrink-0 items-center ${pending || status === "denied" || status === "unavailable" ? "opacity-50" : "cursor-pointer"}`}>
         <input
