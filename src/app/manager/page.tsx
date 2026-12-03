@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { LinkButton } from "@/components/link-button";
 import { Avatar } from "@/components/avatar";
 import { VisitsChart, type VisitsChartDay } from "@/components/visits-chart";
+import { DayPicker } from "./day-picker";
 import {
   formatHarareClockTime,
   harareDateOf,
@@ -111,19 +112,13 @@ export default async function ManagerHome({
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-navy">{logsHeading}</h2>
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-            {weekDayOptions.map((dateIso) => (
-              <Link
-                key={dateIso}
-                href={`/manager?day=${dateIso}`}
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                  dateIso === selectedDay ? "bg-accent text-white" : "bg-white text-navy/60 shadow-sm"
-                }`}
-              >
-                {harareWeekdayShort(dateIso).slice(0, 2)}
-              </Link>
-            ))}
-          </div>
+          <DayPicker
+            selectedDay={selectedDay}
+            options={weekDayOptions.map((dateIso) => ({
+              dateIso,
+              label: dateIso === today ? `${harareWeekdayLong(dateIso)} (Today)` : harareWeekdayLong(dateIso),
+            }))}
+          />
         </div>
 
         <div className="flex flex-col gap-4 lg:flex-row">
