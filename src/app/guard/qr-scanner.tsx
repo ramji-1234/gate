@@ -21,7 +21,7 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
         const scanner = new Html5Qrcode(ELEMENT_ID);
         scannerRef.current = scanner;
 
-        const config = { fps: 10, qrbox: { width: 260, height: 260 } };
+        const config = { fps: 10 };
         const onDecoded = (decodedText: string) => {
           if (stoppedRef.current) return;
           stoppedRef.current = true;
@@ -61,9 +61,16 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
     return () => {
       cancelled = true;
       stoppedRef.current = true;
-      scannerRef.current
-        ?.stop()
-        .catch(() => {});
+      // Html5Qrcode.stop() throws synchronously (not a rejected promise)
+      // when called on a scanner that isn't currently running - which
+      // happens here whenever a scan already succeeded and called stop()
+      // itself just before this cleanup runs. A plain .catch() doesn't
+      // catch that, so it needs a try/catch around the call itself.
+      try {
+        scannerRef.current?.stop().catch(() => {});
+      } catch {
+        // already stopped (or never started) - nothing to clean up
+      }
     };
   }, [onScan]);
 
