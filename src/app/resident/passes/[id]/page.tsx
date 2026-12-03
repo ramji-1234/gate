@@ -82,21 +82,21 @@ export default async function PassCreatedPage({ params }: { params: Promise<{ id
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col items-center gap-6 px-6 py-8">
-        <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-[20px] bg-white p-6 text-center shadow-sm">
+      <div className="flex flex-1 flex-col items-center gap-4 px-6 py-6">
+        <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-[20px] bg-white p-5 text-center shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-wide text-navy/60">Access code</p>
-          <PassCodeChip code={pass.code} size="lg" />
+          <PassCodeChip code={pass.code} size="md" />
 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={qrDataUrl}
             alt={`QR code for ${pass.code}`}
-            width={180}
-            height={180}
+            width={130}
+            height={130}
             className="rounded-[20px] border border-navy/10 p-2"
           />
 
-          <div className="flex w-full flex-col gap-3 border-t border-navy/10 pt-5 text-left">
+          <div className="flex w-full flex-col gap-2 border-t border-navy/10 pt-4 text-left">
             <DetailRow icon={User} label="Visitor" value={pass.visitor_name} />
             <DetailRow icon={Phone} label="Phone" value={pass.visitor_phone} />
             {pass.vehicle_plate ? <DetailRow icon={Car} label="Plate" value={pass.vehicle_plate} /> : null}
