@@ -224,7 +224,24 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
       // We already claimed the pass (status -> "used") above, but nothing
       // was actually recorded - put it back so the guard can retry instead
       // of the visitor being stuck with a "used" pass and no entry logged.
-      await supabase.from("visitor_passes").update({ status: "active" }).eq("id", pass.id);
+      const { data: restored, error: restoreError } = await supabase
+        .from("visitor_passes")
+        .update({ status: "active" })
+        .eq("id", pass.id)
+        .eq("status", "used")
+        .select("id");
+
+      // If the restore itself failed, telling the guard to "try again" is
+      // misleading - the pass is still stuck "used", so a retry would just
+      // fail again with no record of the original visit either. Say so
+      // plainly instead of implying a simple retry will work.
+      if (restoreError || !restored || restored.length === 0) {
+        return {
+          ok: false,
+          message:
+            "Could not record this decision, and could not reopen the pass either. Use manual entry or contact the estate manager - don't just retry this code.",
+        };
+      }
     }
     return { ok: false, message: "Could not record this decision. Please try again." };
   }
