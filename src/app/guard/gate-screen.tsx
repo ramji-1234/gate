@@ -199,6 +199,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   function resetToKeypad() {
+    exitRequestRef.current++;
     setCode("");
     setResult(null);
     setConfirmError(null);
@@ -280,6 +281,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   function resetToExitKeypad() {
+    codeRequestRef.current++;
     setExitCode("");
     setExitResult(null);
     setExitConfirmError(null);

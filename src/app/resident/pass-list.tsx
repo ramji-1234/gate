@@ -177,7 +177,12 @@ function PassCard({
   const StatusIcon = STATUS_ICONS[pass.display];
   const [editingTime, setEditingTime] = useState(false);
   const canEditTime = pass.display === "active" || pass.display === "upcoming";
-  const canGenerateExitCode = pass.display === "used" && lastArrival != null && !lastArrival.exitConfirmedAt;
+  // Not tied to pass.display - a recurring pass stays "active" across every
+  // visit, so gating on "used" (which only ever happens for a one_visit
+  // pass) would hide this for every recurring visitor. What actually
+  // matters is whether there's a logged arrival for this pass that hasn't
+  // exited yet, same condition the server itself checks.
+  const canGenerateExitCode = lastArrival != null && !lastArrival.exitConfirmedAt;
 
   return (
     <li className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
@@ -249,7 +254,9 @@ function PassCard({
             onConfirm={() => cancelPass(pass.id)}
           />
         </div>
-      ) : canGenerateExitCode ? (
+      ) : null}
+
+      {canGenerateExitCode ? (
         <ExitCodeControl
           entryLogId={lastArrival!.id}
           code={lastArrival!.exitCode}
