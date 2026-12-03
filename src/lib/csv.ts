@@ -10,10 +10,13 @@ function neutralizeFormula(text: string): string {
 
 // A small, dependency-free CSV writer. Quotes a value whenever it
 // contains a comma, quote, or newline, doubling any quotes inside it,
-// which is the standard CSV escaping rule.
+// which is the standard CSV escaping rule. A bare carriage return (with
+// no following \n) needs the same quoting - some spreadsheet apps treat
+// it as its own row separator too, so an unquoted one would let text
+// after it start a new "cell" that gets evaluated as a fresh formula.
 function escapeCsvValue(value: unknown): string {
   const text = value === null || value === undefined ? "" : neutralizeFormula(String(value));
-  if (/[",\n]/.test(text)) {
+  if (/[",\r\n]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
   }
   return text;

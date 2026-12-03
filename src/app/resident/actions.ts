@@ -39,11 +39,14 @@ export async function updateArrivalWindow(
     .update({ arrival_time_start: input.arrivalStart, arrival_time_end: input.arrivalEnd })
     .eq("id", passId)
     .eq("resident_id", profile.id)
+    .eq("status", "active")
     .select("id");
 
-  // Supabase reports no error when the update matches zero rows (e.g. the
-  // pass was cancelled between the check above and this write), so an
-  // empty result has to be treated as a failure too.
+  // The status filter means a pass that got used/cancelled between the
+  // check above and this write (e.g. a guard let the visitor in in the
+  // meantime) won't match any row - and Supabase reports no error for a
+  // zero-row update, so that has to be treated as a failure too, or this
+  // would report success for an edit that didn't actually apply.
   if (error || !updatedRows || updatedRows.length === 0) {
     return { ok: false, message: "Something went wrong. Please try again." };
   }

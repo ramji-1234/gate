@@ -80,14 +80,21 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
       // way to tell a lookup outage from an actual block, and this way the
       // denial is also logged under its own reason for operators to spot.
       console.error("blocked_list lookup failed in checkCode", blockedError);
-      await supabase.from("code_check_attempts").insert({ estate_id: profile.estate_id, guard_id: profile.id });
-      await supabase.from("entry_log").insert({
+      // Best-effort audit trail - if the outage is bad enough that these
+      // also fail, there's nothing more to do about it here, but at least
+      // log it server-side instead of silently losing the record too.
+      const { error: attemptError } = await supabase
+        .from("code_check_attempts")
+        .insert({ estate_id: profile.estate_id, guard_id: profile.id });
+      if (attemptError) console.error("code_check_attempts insert failed during outage", attemptError);
+      const { error: logInsertError } = await supabase.from("entry_log").insert({
         estate_id: profile.estate_id,
         pass_id: pass.id,
         guard_id: profile.id,
         result: "denied",
         reason: "verification_unavailable",
       });
+      if (logInsertError) console.error("entry_log insert failed during outage", logInsertError);
       return { status: "denied", reason: "verification_unavailable" };
     }
     isBlocked = isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);

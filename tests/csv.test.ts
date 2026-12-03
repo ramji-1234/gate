@@ -18,6 +18,10 @@ describe("toCsv", () => {
     expect(toCsv(["note"], [["line one\nline two"]])).toBe('note\r\n"line one\nline two"');
   });
 
+  test("quotes a value containing a bare carriage return", () => {
+    expect(toCsv(["note"], [["line one\rline two"]])).toBe('note\r\n"line one\rline two"');
+  });
+
   test("turns null and undefined into an empty cell", () => {
     expect(toCsv(["a", "b"], [[null, undefined]])).toBe("a,b\r\n,");
   });
