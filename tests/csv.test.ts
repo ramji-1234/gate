@@ -33,6 +33,11 @@ describe("toCsv", () => {
     expect(toCsv(["name"], [["Tendai Moyo"]])).toBe("name\r\nTendai Moyo");
   });
 
+  test("neutralizes a formula marker that's hidden behind leading whitespace", () => {
+    expect(toCsv(["name"], [[" +1234"]])).toBe("name\r\n' +1234");
+    expect(toCsv(["name"], [["\t=1+1"]])).toBe("name\r\n'\t=1+1");
+  });
+
   test("handles multiple rows", () => {
     expect(
       toCsv(

@@ -34,13 +34,17 @@ export async function updateArrivalWindow(
     return { ok: false, message: "This pass can no longer be edited." };
   }
 
-  const { error } = await supabase
+  const { data: updatedRows, error } = await supabase
     .from("visitor_passes")
     .update({ arrival_time_start: input.arrivalStart, arrival_time_end: input.arrivalEnd })
     .eq("id", passId)
-    .eq("resident_id", profile.id);
+    .eq("resident_id", profile.id)
+    .select("id");
 
-  if (error) {
+  // Supabase reports no error when the update matches zero rows (e.g. the
+  // pass was cancelled between the check above and this write), so an
+  // empty result has to be treated as a failure too.
+  if (error || !updatedRows || updatedRows.length === 0) {
     return { ok: false, message: "Something went wrong. Please try again." };
   }
 
@@ -54,14 +58,19 @@ export async function cancelPass(passId: string) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: updatedRows, error } = await supabase
     .from("visitor_passes")
     .update({ status: "cancelled" })
     .eq("id", passId)
     .eq("resident_id", profile.id)
-    .eq("status", "active");
+    .eq("status", "active")
+    .select("id");
 
-  if (error) {
+  // Supabase reports no error when the update matches zero rows (the pass
+  // was already used/cancelled by the time this runs), so an empty result
+  // has to be treated as a failure too, or the resident would see "Pass
+  // cancelled" for a pass that was never actually cancelled here.
+  if (error || !updatedRows || updatedRows.length === 0) {
     redirect(withToast("/resident", "error", "Could not cancel the pass. Please try again."));
   }
 

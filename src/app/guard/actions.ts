@@ -73,9 +73,24 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
       .from("blocked_list")
       .select("visitor_name, vehicle_plate")
       .eq("estate_id", profile.estate_id);
-    // Fail safe: if the blocked list can't be read, treat the visitor as
-    // blocked rather than silently letting a blocked visitor through.
-    isBlocked = blockedError ? true : isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);
+    if (blockedError) {
+      // Fail safe: still deny entry if the blocked list can't be read, but
+      // say so distinctly rather than claiming this specific visitor is
+      // blocked - a guard seeing a run of "blocked" denials would have no
+      // way to tell a lookup outage from an actual block, and this way the
+      // denial is also logged under its own reason for operators to spot.
+      console.error("blocked_list lookup failed in checkCode", blockedError);
+      await supabase.from("code_check_attempts").insert({ estate_id: profile.estate_id, guard_id: profile.id });
+      await supabase.from("entry_log").insert({
+        estate_id: profile.estate_id,
+        pass_id: pass.id,
+        guard_id: profile.id,
+        result: "denied",
+        reason: "verification_unavailable",
+      });
+      return { status: "denied", reason: "verification_unavailable" };
+    }
+    isBlocked = isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);
   }
 
   const result = evaluatePassValidity(
@@ -205,6 +220,12 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
     result: "allowed",
   });
   if (logError) {
+    if (pass.pass_type === "one_visit") {
+      // We already claimed the pass (status -> "used") above, but nothing
+      // was actually recorded - put it back so the guard can retry instead
+      // of the visitor being stuck with a "used" pass and no entry logged.
+      await supabase.from("visitor_passes").update({ status: "active" }).eq("id", pass.id);
+    }
     return { ok: false, message: "Could not record this decision. Please try again." };
   }
   after(() =>
@@ -305,7 +326,17 @@ export async function logManualEntry(input: {
       .from("blocked_list")
       .select("visitor_name, vehicle_plate")
       .eq("estate_id", profile.estate_id);
-    if (blockedError || isVisitorBlocked(blockedRows ?? [], visitorName, vehiclePlate)) {
+    if (blockedError) {
+      // Fail safe (still refuse to log this as allowed), but say so
+      // distinctly from an actual block so this doesn't look like the
+      // visitor was really on the blocked list.
+      console.error("blocked_list lookup failed in logManualEntry", blockedError);
+      return {
+        ok: false,
+        message: "Could not verify the blocked list right now. Please try again or contact the estate manager.",
+      };
+    }
+    if (isVisitorBlocked(blockedRows ?? [], visitorName, vehiclePlate)) {
       return {
         ok: false,
         message: "This visitor is on the blocked list. Contact the estate manager before letting them in.",

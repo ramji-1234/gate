@@ -203,6 +203,20 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     }
   }
 
+  // Bumps houseRequestRef without starting a new house lookup - used
+  // anywhere contacts/selectedHouseId are cleared outside selectHouse()
+  // itself, so a getHouseContacts() response still in flight for the house
+  // just left can't land afterward and repopulate stale contacts for a
+  // house that's no longer selected.
+  function clearHouseSelection() {
+    houseRequestRef.current++;
+    setSelectedHouseId("");
+    setHouseQuery("");
+    setContacts(null);
+    setApprovingContact(null);
+    clearCallTimer();
+  }
+
   async function submitManualEntry(decision: "allow" | "deny") {
     if (!approvingContact) return;
     const name = manualVisitorName.trim();
@@ -244,11 +258,8 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       decision === "allow" ? "success" : "error",
       decision === "allow" ? `Entry logged for ${name}` : `Entry denied for ${name}`,
     );
-    setSelectedHouseId("");
-    setContacts(null);
-    setApprovingContact(null);
+    clearHouseSelection();
     setManualDecisionIntent(null);
-    clearCallTimer();
     setMode("keypad");
   }
 
@@ -457,10 +468,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
               variant="primary"
               size="lg"
               onClick={() => {
-                setSelectedHouseId("");
-                setHouseQuery("");
-                setContacts(null);
-                clearCallTimer();
+                clearHouseSelection();
                 setMode("keypad");
               }}
             >

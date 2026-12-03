@@ -2,7 +2,14 @@
 // be tested on their own. Given a pass (or none) and today's Harare date,
 // time and day of week, this works out whether a code should be let
 // through, and if not, exactly why.
-export type GateReason = "not_found" | "cancelled" | "used" | "blocked" | "not_yet_valid" | "expired";
+export type GateReason =
+  | "not_found"
+  | "cancelled"
+  | "used"
+  | "blocked"
+  | "not_yet_valid"
+  | "expired"
+  | "verification_unavailable";
 
 export const REASON_LABELS: Record<GateReason, string> = {
   not_found: "Code not found",
@@ -11,6 +18,7 @@ export const REASON_LABELS: Record<GateReason, string> = {
   blocked: "This visitor is blocked",
   not_yet_valid: "This code is not valid yet",
   expired: "This code has expired",
+  verification_unavailable: "Could not verify this visitor right now. Contact the estate manager.",
 };
 
 export type PassForGateCheck = {
