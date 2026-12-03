@@ -25,7 +25,7 @@ export function RoleShell({
 }) {
   return (
     <main className="flex flex-1 flex-col bg-bg">
-      <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
+      <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-white">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <Avatar
