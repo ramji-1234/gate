@@ -100,7 +100,7 @@ export default async function SettingsPage({
 
         {profile.role === "resident" ? (
           <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-            <h2 className="text-base font-bold text-navy">Notifications</h2>
+            <h2 className="text-base font-bold text-navy">Visitor notification</h2>
             <PushNotificationsToggle />
           </section>
         ) : null}

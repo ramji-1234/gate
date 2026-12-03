@@ -104,10 +104,7 @@ export function PushNotificationsToggle() {
 
   return (
     <div className="flex items-center justify-between gap-3">
-      <div>
-        <p className="text-sm font-semibold text-navy">Visitor notification</p>
-        {helperText ? <p className="text-xs text-navy/60">{helperText}</p> : null}
-      </div>
+      {helperText ? <p className="text-xs text-navy/60">{helperText}</p> : <div />}
       <label className={`relative inline-flex h-7 w-12 shrink-0 items-center ${pending || status === "denied" || status === "unavailable" ? "opacity-50" : "cursor-pointer"}`}>
         <input
           type="checkbox"
