@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Car, CheckCircle2, Clock, History, Pencil, Search, Share2, XCircle } from "lucide-react";
 import { PassCodeChip } from "@/components/pass-code-chip";
-import { SubmitTextButton } from "@/components/submit-text-button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/button";
 import { useToast } from "@/components/toast-provider";
 import { STATUS_LABELS, type DisplayStatus } from "@/lib/pass-status";
@@ -158,11 +158,14 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }
             </button>
           ) : null}
           {canEditTime ? (
-            <form action={cancelPass.bind(null, pass.id)}>
-              <SubmitTextButton className="text-sm font-semibold text-danger active:opacity-70">
-                Cancel pass
-              </SubmitTextButton>
-            </form>
+            <ConfirmDialog
+              triggerLabel="Cancel pass"
+              triggerClassName="text-sm font-semibold text-danger active:opacity-70"
+              title="Cancel this pass?"
+              description={`${pass.visitor_name} will no longer be able to use this code to enter.`}
+              confirmLabel="Cancel pass"
+              onConfirm={() => cancelPass(pass.id)}
+            />
           ) : null}
         </div>
       )}
