@@ -138,7 +138,7 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }
 
       {editingTime ? (
         <ArrivalTimeEditor pass={pass} onDone={() => setEditingTime(false)} />
-      ) : (
+      ) : canEditTime ? (
         <div className="flex items-center justify-center gap-4">
           <Link
             href={`/resident/passes/${pass.id}`}
@@ -147,28 +147,24 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: string }
             <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Share
           </Link>
-          {canEditTime ? (
-            <button
-              type="button"
-              onClick={() => setEditingTime(true)}
-              className="flex items-center gap-1.5 text-sm font-semibold text-accent"
-            >
-              <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Edit time
-            </button>
-          ) : null}
-          {canEditTime ? (
-            <ConfirmDialog
-              triggerLabel="Cancel pass"
-              triggerClassName="text-sm font-semibold text-danger active:opacity-70"
-              title="Cancel this pass?"
-              description={`${pass.visitor_name} will no longer be able to use this code to enter.`}
-              confirmLabel="Cancel pass"
-              onConfirm={() => cancelPass(pass.id)}
-            />
-          ) : null}
+          <button
+            type="button"
+            onClick={() => setEditingTime(true)}
+            className="flex items-center gap-1.5 text-sm font-semibold text-accent"
+          >
+            <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Edit time
+          </button>
+          <ConfirmDialog
+            triggerLabel="Cancel pass"
+            triggerClassName="text-sm font-semibold text-danger active:opacity-70"
+            title="Cancel this pass?"
+            description={`${pass.visitor_name} will no longer be able to use this code to enter.`}
+            confirmLabel="Cancel pass"
+            onConfirm={() => cancelPass(pass.id)}
+          />
         </div>
-      )}
+      ) : null}
     </li>
   );
 }
