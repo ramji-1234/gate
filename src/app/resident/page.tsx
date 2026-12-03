@@ -20,7 +20,7 @@ export default async function ResidentHome() {
   const { data: passes } = await supabase
     .from("visitor_passes")
     .select(
-      "id, code, visitor_name, vehicle_plate, pass_type, status, valid_from, valid_until, arrival_time_start, arrival_time_end",
+      "id, code, visitor_name, visitor_phone, vehicle_plate, pass_type, status, valid_from, valid_until, arrival_time_start, arrival_time_end",
     )
     .eq("resident_id", profile.id)
     .order("valid_from", { ascending: true });
@@ -93,7 +93,7 @@ export default async function ResidentHome() {
 
       <GateApprovalList approvals={approvalRows} />
 
-      <ResidentPassList rows={rows} lastArrivalByPass={lastArrivalByPass} />
+      <ResidentPassList rows={rows} lastArrivalByPass={lastArrivalByPass} estateName={estateName} />
     </RoleShell>
   );
 }

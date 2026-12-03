@@ -10,6 +10,7 @@ import { Button } from "@/components/button";
 import { useToast } from "@/components/toast-provider";
 import { STATUS_LABELS, type DisplayStatus } from "@/lib/pass-status";
 import { formatHarareDateShort, formatHarareDateTime, formatTime12h } from "@/lib/time";
+import { buildExitCodeMessage, buildWhatsAppLink } from "@/lib/whatsapp";
 import { cancelPass, generateExitCode, updateArrivalWindow } from "./actions";
 
 const BADGE_CLASSES: Record<DisplayStatus, string> = {
@@ -32,6 +33,7 @@ export type PassRow = {
   id: string;
   code: string;
   visitor_name: string;
+  visitor_phone: string;
   vehicle_plate: string | null;
   pass_type: "one_visit" | "recurring";
   status: string;
@@ -103,7 +105,19 @@ function ArrivalTimeEditor({ pass, onDone }: { pass: PassRow; onDone: () => void
   );
 }
 
-function ExitCodeControl({ entryLogId, code }: { entryLogId: string; code: string | null }) {
+function ExitCodeControl({
+  entryLogId,
+  code,
+  visitorName,
+  visitorPhone,
+  estateName,
+}: {
+  entryLogId: string;
+  code: string | null;
+  visitorName: string;
+  visitorPhone: string;
+  estateName: string;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -121,12 +135,22 @@ function ExitCodeControl({ entryLogId, code }: { entryLogId: string; code: strin
   }
 
   if (code) {
+    const shareLink = buildWhatsAppLink(visitorPhone, buildExitCodeMessage(visitorName, code, estateName));
     return (
       <div className="flex flex-col gap-2 border-t border-navy/10 pt-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-navy/50">
           Exit code - show this to the guard when leaving
         </p>
         <PassCodeChip code={code} />
+        <a
+          href={shareLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 text-sm font-semibold text-accent"
+        >
+          <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          Share
+        </a>
       </div>
     );
   }
@@ -141,7 +165,15 @@ function ExitCodeControl({ entryLogId, code }: { entryLogId: string; code: strin
   );
 }
 
-function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: LastArrival }) {
+function PassCard({
+  pass,
+  lastArrival,
+  estateName,
+}: {
+  pass: PassRow;
+  lastArrival?: LastArrival;
+  estateName: string;
+}) {
   const StatusIcon = STATUS_ICONS[pass.display];
   const [editingTime, setEditingTime] = useState(false);
   const canEditTime = pass.display === "active" || pass.display === "upcoming";
@@ -218,7 +250,13 @@ function PassCard({ pass, lastArrival }: { pass: PassRow; lastArrival?: LastArri
           />
         </div>
       ) : canGenerateExitCode ? (
-        <ExitCodeControl entryLogId={lastArrival!.id} code={lastArrival!.exitCode} />
+        <ExitCodeControl
+          entryLogId={lastArrival!.id}
+          code={lastArrival!.exitCode}
+          visitorName={pass.visitor_name}
+          visitorPhone={pass.visitor_phone}
+          estateName={estateName}
+        />
       ) : null}
     </li>
   );
@@ -238,9 +276,11 @@ const TABS: { value: "all" | DisplayStatus; label: string }[] = [
 export function ResidentPassList({
   rows,
   lastArrivalByPass,
+  estateName,
 }: {
   rows: PassRow[];
   lastArrivalByPass: Record<string, LastArrival>;
+  estateName: string;
 }) {
   const [tab, setTab] = useState<"all" | DisplayStatus>("all");
   const [query, setQuery] = useState("");
@@ -336,7 +376,7 @@ export function ResidentPassList({
               </div>
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {(expanded.active ? activeNow : activeNow.slice(0, GROUP_PREVIEW_COUNT)).map((pass) => (
-                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
+                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} estateName={estateName} />
                 ))}
               </ul>
             </section>
@@ -358,7 +398,7 @@ export function ResidentPassList({
               </div>
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {(expanded.upcoming ? upcoming : upcoming.slice(0, GROUP_PREVIEW_COUNT)).map((pass) => (
-                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
+                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} estateName={estateName} />
                 ))}
               </ul>
             </section>
@@ -380,7 +420,7 @@ export function ResidentPassList({
               </div>
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {(expanded.past ? past : past.slice(0, GROUP_PREVIEW_COUNT)).map((pass) => (
-                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
+                  <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} estateName={estateName} />
                 ))}
               </ul>
             </section>
@@ -393,7 +433,7 @@ export function ResidentPassList({
       ) : (
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {filtered.map((pass) => (
-            <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} />
+            <PassCard key={pass.id} pass={pass} lastArrival={lastArrivalByPass[pass.id]} estateName={estateName} />
           ))}
         </ul>
       )}
