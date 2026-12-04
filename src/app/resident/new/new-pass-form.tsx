@@ -268,7 +268,7 @@ export function NewPassForm({
         </label>
       </div>
 
-      <StickyActionBar className="max-w-5xl">
+      <StickyActionBar className="max-w-sm">
         <Button
           type="submit"
           size="lg"

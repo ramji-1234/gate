@@ -10,11 +10,11 @@ import type { ReactNode } from "react";
 // floating over that other content too.
 //
 // The caller is responsible for giving the scrollable content above this
-// bar enough bottom padding (e.g. pb-28) that its last field isn't hidden
-// behind it, and for constraining this bar's own width (via className,
-// e.g. "max-w-5xl" or "max-w-xs") to match whatever width the rest of
-// that view already uses.
-export function StickyActionBar({ children, className = "" }: { children: ReactNode; className?: string }) {
+// bar enough bottom padding that its last field isn't hidden behind it.
+// Defaults to the width most callers use (max-w-xs); pass className to
+// override it (e.g. "max-w-sm") to match whatever width the rest of that
+// view actually uses - don't just copy a value from elsewhere.
+export function StickyActionBar({ children, className = "max-w-xs" }: { children: ReactNode; className?: string }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-navy/10 bg-bg/95 backdrop-blur-sm">
       <div

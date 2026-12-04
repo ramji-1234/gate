@@ -427,7 +427,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   if (mode === "no_code") {
     if (approvingContact) {
       return (
-        <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-28">
+        <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-48">
           <h2 className="text-lg font-bold text-navy">Log entry for {approvingContact.full_name}</h2>
           <p className="text-sm text-navy/60">
             Only log this after {approvingContact.full_name} has confirmed by phone that the visitor should be let
@@ -468,7 +468,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             <p className="animate-[banner-in_0.2s_ease-out] text-sm font-medium text-danger">{manualError}</p>
           ) : null}
 
-          <StickyActionBar className="max-w-xs">
+          <StickyActionBar>
             {manualDecisionIntent === "deny" ? (
               <Button
                 variant="danger"
@@ -501,7 +501,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     }
 
     return (
-      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-28">
+      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-48">
         <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
         <p className="text-sm text-navy/60">
           Call them below and ask for the visitor&apos;s 6-digit code. Then come back here and type it in. If they
@@ -580,31 +580,29 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         ) : null}
 
         {choosingApprover && contacts && contacts.length > 1 ? (
-          <StickyActionBar className="max-w-xs">
-            <div className="flex flex-col gap-2 rounded-[20px] bg-white p-4 shadow-sm">
-              <p className="text-sm font-semibold text-navy">
-                Who {manualDecisionIntent === "deny" ? "should this be logged against" : "approved by phone"}?
-              </p>
-              <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
-                {contacts.map((c) => (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      className="w-full rounded-[16px] border border-navy/15 px-4 py-3 text-left text-base text-navy active:bg-navy/5"
-                      onClick={() => startManualEntry(c, manualDecisionIntent ?? "allow")}
-                    >
-                      {c.full_name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <Button variant="ghost" size="md" onClick={() => setChoosingApprover(false)}>
-                Cancel
-              </Button>
-            </div>
+          <StickyActionBar>
+            <p className="text-sm font-semibold text-navy">
+              Who {manualDecisionIntent === "deny" ? "should this be logged against" : "approved by phone"}?
+            </p>
+            <ul className="flex max-h-[45vh] flex-col gap-2 overflow-y-auto">
+              {contacts.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    className="w-full rounded-[16px] border border-navy/15 px-4 py-3 text-left text-base text-navy active:bg-navy/5"
+                    onClick={() => startManualEntry(c, manualDecisionIntent ?? "allow")}
+                  >
+                    {c.full_name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <Button variant="ghost" size="md" onClick={() => setChoosingApprover(false)}>
+              Cancel
+            </Button>
           </StickyActionBar>
         ) : (
-          <StickyActionBar className="max-w-xs">
+          <StickyActionBar>
             {contacts && contacts.length > 0 ? (
               canLogDecision ? (
                 <Button
@@ -836,10 +834,10 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-6 pb-28">
+    <div className="flex flex-1 flex-col items-center gap-6 pb-48">
       <CodeKeypad code={code} error={confirmError} checking={mode === "checking"} onPressDigit={pressDigit} onBackspace={backspace} />
 
-      <StickyActionBar className="max-w-xs">
+      <StickyActionBar>
         <Button
           variant="secondary"
           size="lg"
@@ -869,6 +867,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             href="/guard/shift-log"
             variant="ghost"
             size="md"
+            className="flex-1"
             icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
           >
             Shift logs
@@ -877,6 +876,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             href="/guard/schedule"
             variant="ghost"
             size="md"
+            className="flex-1"
             icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
           >
             Schedule
