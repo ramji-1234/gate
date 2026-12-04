@@ -3,6 +3,7 @@ import { AlertCircle, Car, ChevronLeft, Home, Phone } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { LinkButton } from "@/components/link-button";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { createClient } from "@/lib/supabase/server";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
 import { formatHarareClockTime, harareDayRangeUtc, harareToday } from "@/lib/time";
@@ -42,16 +43,28 @@ export default async function ShiftLogPage() {
   // day. It resets automatically the moment a new day starts.
   const { start: dayStart, end: dayEnd } = harareDayRangeUtc(harareToday());
 
+  // A shift that started yesterday and is still open (or ended after
+  // midnight) overlaps today even though started_at is before dayStart -
+  // filtering on started_at alone would drop it and show "no shift
+  // recorded" for a guard who's actually on duty right now. The ended_at
+  // bound is a strict "gt" (not "gte"): a shift that ended exactly at the
+  // day boundary belongs entirely to yesterday and doesn't overlap today's
+  // half-open [dayStart, dayEnd) range at all.
   const { data: todayShifts } = await supabase
     .from("shifts")
     .select("started_at, ended_at")
     .eq("guard_id", profile.id)
-    .gte("started_at", dayStart)
     .lt("started_at", dayEnd)
+    .or(`ended_at.is.null,ended_at.gt.${dayStart}`)
     .order("started_at", { ascending: true });
 
   const shifts = todayShifts ?? [];
-  const firstShiftStart = shifts[0]?.started_at ?? null;
+  const rawFirstShiftStart = shifts[0]?.started_at ?? null;
+  // If that shift actually started before today (it spans midnight),
+  // showing its real clock-in time as "today"'s would read as if it
+  // started today when it didn't - clamp the displayed start to the day
+  // boundary instead.
+  const firstShiftStart = rawFirstShiftStart && rawFirstShiftStart < dayStart ? dayStart : rawFirstShiftStart;
   const lastShift = shifts[shifts.length - 1] ?? null;
   const isOnDuty = lastShift ? lastShift.ended_at === null : false;
 
@@ -78,6 +91,8 @@ export default async function ShiftLogPage() {
       avatarUrl={profile.avatar_url}
       mustChangePassword={profile.must_change_password}
     >
+      <RealtimeRefresh table="entry_log" filter={`guard_id=eq.${profile.id}`} />
+
       <div className="flex flex-col gap-4">
         <h1 className="text-lg font-bold text-navy">My shift log</h1>
 

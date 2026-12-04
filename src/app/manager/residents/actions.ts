@@ -115,12 +115,31 @@ export async function updateResident(profileId: string, input: UpdateResidentInp
   if (rawPhone && !phone) return { ok: false, message: "Enter a valid phone number." };
 
   const supabase = await createClient();
-  await supabase
+
+  const { data: house } = await supabase
+    .from("houses")
+    .select("id")
+    .eq("id", houseId)
+    .eq("estate_id", manager.estate_id)
+    .maybeSingle();
+  if (!house) {
+    return { ok: false, message: "Choose a valid house." };
+  }
+
+  const { data: updatedRows, error } = await supabase
     .from("profiles")
     .update({ full_name: fullName, phone, house_id: houseId })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
-    .eq("role", "resident");
+    .eq("role", "resident")
+    .select("id");
+
+  // Supabase reports no error when the update matches zero rows, so an
+  // empty result has to be treated as a failure too, or this would claim
+  // success without actually having changed the resident's row.
+  if (error || !updatedRows || updatedRows.length === 0) {
+    return { ok: false, message: "Could not save changes. Please try again." };
+  }
 
   revalidatePath("/manager/residents");
   return { ok: true };

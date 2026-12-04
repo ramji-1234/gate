@@ -27,7 +27,14 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
   const router = useRouter();
   const { showToast } = useToast();
 
-  function saveEdit(formData: FormData) {
+  // A plain function passed to <form action> is still an Action, and
+  // React resets the form's uncontrolled fields once it returns - even
+  // on a failed save, wiping out what the manager just typed right as
+  // the error message appears. Using onSubmit + preventDefault instead
+  // keeps the DOM form (and whatever's still in it) untouched.
+  function saveEdit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
     startTransition(async () => {
       const res = await updateGuard(guard.id, {
         fullName: String(formData.get("full_name") ?? ""),
@@ -50,7 +57,7 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
   if (editing) {
     return (
       <li className="rounded-[20px] bg-white p-4 shadow-sm">
-        <form action={saveEdit} className="flex flex-col gap-3">
+        <form onSubmit={saveEdit} className="flex flex-col gap-3">
           {formError ? (
             <p className="flex items-start gap-1.5 text-sm font-medium text-danger">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

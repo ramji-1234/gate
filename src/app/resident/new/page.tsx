@@ -24,6 +24,17 @@ export default async function NewPassPage({
     .eq("resident_id", profile.id)
     .order("full_name");
 
+  // Entry passes this resident could link a new exit pass to, so using the
+  // exit pass can close out that guest's current visit instead of only
+  // ever recording an unpaired exit.
+  const { data: entryPasses } = await supabase
+    .from("visitor_passes")
+    .select("id, visitor_name, pass_type, valid_from, valid_until")
+    .eq("resident_id", profile.id)
+    .eq("pass_kind", "entry")
+    .eq("status", "active")
+    .order("created_at", { ascending: false });
+
   return (
     <main className="flex flex-1 flex-col bg-bg">
       <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
@@ -46,7 +57,7 @@ export default async function NewPassPage({
             {error}
           </p>
         ) : null}
-        <NewPassForm savedVisitors={savedVisitors ?? []} />
+        <NewPassForm savedVisitors={savedVisitors ?? []} entryPasses={entryPasses ?? []} />
       </div>
     </main>
   );

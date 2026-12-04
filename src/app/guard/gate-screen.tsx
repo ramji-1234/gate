@@ -1,28 +1,106 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Check, CheckCircle2, Delete, Phone, ScrollText, X, XCircle } from "lucide-react";
+import { CalendarDays, Camera, Check, CheckCircle2, Delete, LogOut, Phone, ScrollText, X, XCircle } from "lucide-react";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import {
   checkCode,
+  checkExitCode,
   confirmEntry,
+  confirmExit,
   getHouseContacts,
   logManualEntry,
   type CheckCodeResult,
+  type CheckExitCodeResult,
   type HouseContact,
   type HouseOption,
 } from "./actions";
 import { REASON_LABELS } from "@/lib/gate-check";
-import { describeValidWindow, formatHarareDate, formatTime12h } from "@/lib/time";
+import { describeValidWindow, formatHarareDate, formatHarareDateTime, formatTime12h } from "@/lib/time";
 import { QrScanner } from "./qr-scanner";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
+import { StickyActionBar } from "@/components/sticky-action-bar";
 import { useToast } from "@/components/toast-provider";
 
-type Mode = "keypad" | "scanning" | "checking" | "result" | "no_code";
+type Mode =
+  | "keypad"
+  | "scanning"
+  | "checking"
+  | "result"
+  | "no_code"
+  | "exit_keypad"
+  | "exit_checking"
+  | "exit_result";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
 const CALL_WAIT_SECONDS = 30;
+
+function CodeKeypad({
+  code,
+  error,
+  checking,
+  onPressDigit,
+  onBackspace,
+}: {
+  code: string;
+  error: string | null;
+  checking: boolean;
+  onPressDigit: (digit: string) => void;
+  onBackspace: () => void;
+}) {
+  return (
+    <>
+      <div className="flex gap-2">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="flex h-16 w-11 items-center justify-center rounded-[20px] border-2 border-navy/20 bg-white font-mono text-3xl font-bold text-navy"
+          >
+            {code[i] ?? ""}
+          </div>
+        ))}
+      </div>
+
+      {error ? (
+        <p className="animate-[banner-in_0.2s_ease-out] text-center text-sm font-medium text-danger">{error}</p>
+      ) : null}
+      {checking ? (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-navy/60">
+          <ThreeDotLoader size="sm" />
+          Checking...
+        </p>
+      ) : null}
+
+      <div className="grid w-full max-w-xs grid-cols-3 gap-3">
+        {KEYS.map((key, i) =>
+          key === "" ? (
+            <div key={i} />
+          ) : key === "back" ? (
+            <button
+              key={i}
+              type="button"
+              onClick={onBackspace}
+              aria-label="Backspace"
+              className="flex h-16 items-center justify-center rounded-[20px] bg-white text-navy shadow-sm active:bg-navy/5"
+            >
+              <Delete className="h-6 w-6" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              key={i}
+              type="button"
+              onClick={() => onPressDigit(key)}
+              className="h-16 rounded-[20px] bg-white text-2xl font-bold text-navy shadow-sm active:bg-navy/5"
+            >
+              {key}
+            </button>
+          ),
+        )}
+      </div>
+    </>
+  );
+}
 
 export function GateScreen({ houses }: { houses: HouseOption[] }) {
   const [mode, setMode] = useState<Mode>("keypad");
@@ -30,6 +108,11 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   const [result, setResult] = useState<CheckCodeResult | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  const [exitCode, setExitCode] = useState("");
+  const [exitResult, setExitResult] = useState<CheckExitCodeResult | null>(null);
+  const [confirmingExit, setConfirmingExit] = useState(false);
+  const [exitConfirmError, setExitConfirmError] = useState<string | null>(null);
 
   const [selectedHouseId, setSelectedHouseId] = useState("");
   const [houseQuery, setHouseQuery] = useState("");
@@ -80,13 +163,22 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
   useEffect(() => clearCallTimer, []);
 
+  // Bumped on every submitCode call so a response from a superseded
+  // request (the guard backed out and checked a different code while
+  // the first check was still in flight) can tell it's stale and get
+  // ignored instead of overwriting the result of the newer one.
+  const codeRequestRef = useRef(0);
+
   async function submitCode(value: string) {
+    const requestId = ++codeRequestRef.current;
     setMode("checking");
     try {
       const res = await checkCode(value);
+      if (codeRequestRef.current !== requestId) return;
       setResult(res);
       setMode("result");
     } catch {
+      if (codeRequestRef.current !== requestId) return;
       setCode("");
       setConfirmError("Something went wrong checking that code. Please try again.");
       setMode("keypad");
@@ -94,6 +186,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   function pressDigit(digit: string) {
+    if (mode === "checking") return;
     const next = (code + digit).slice(0, 6);
     setCode(next);
     if (next.length === 6) {
@@ -102,10 +195,12 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   function backspace() {
+    if (mode === "checking") return;
     setCode((c) => c.slice(0, -1));
   }
 
   function resetToKeypad() {
+    exitRequestRef.current++;
     setCode("");
     setResult(null);
     setConfirmError(null);
@@ -151,13 +246,89 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     resetToKeypad();
   }
 
+  // Bumped on every submitExitCode call, mirroring codeRequestRef for the
+  // entry flow - discards a stale exit-check response if the guard has
+  // already backed out and checked a different exit code.
+  const exitRequestRef = useRef(0);
+
+  async function submitExitCode(value: string) {
+    const requestId = ++exitRequestRef.current;
+    setMode("exit_checking");
+    try {
+      const res = await checkExitCode(value);
+      if (exitRequestRef.current !== requestId) return;
+      setExitResult(res);
+      setMode("exit_result");
+    } catch {
+      if (exitRequestRef.current !== requestId) return;
+      setExitCode("");
+      setExitConfirmError("Something went wrong checking that code. Please try again.");
+      setMode("exit_keypad");
+    }
+  }
+
+  function pressExitDigit(digit: string) {
+    if (mode === "exit_checking") return;
+    const next = (exitCode + digit).slice(0, 6);
+    setExitCode(next);
+    if (next.length === 6) {
+      submitExitCode(next);
+    }
+  }
+
+  function backspaceExit() {
+    if (mode === "exit_checking") return;
+    setExitCode((c) => c.slice(0, -1));
+  }
+
+  function resetToExitKeypad() {
+    codeRequestRef.current++;
+    setExitCode("");
+    setExitResult(null);
+    setExitConfirmError(null);
+    setMode("exit_keypad");
+  }
+
+  async function handleConfirmExit() {
+    if (exitResult?.status !== "valid") return;
+    const visit = exitResult.visit;
+    const visitorName = visit.visitorName;
+    setConfirmingExit(true);
+    let res;
+    try {
+      res = await confirmExit(
+        visit.kind === "arrival"
+          ? { kind: "arrival", entryLogId: visit.entryLogId }
+          : { kind: "standing_pass", exitPassId: visit.exitPassId },
+      );
+    } catch {
+      setConfirmingExit(false);
+      setExitConfirmError("Something went wrong logging that exit. Please try again.");
+      return;
+    }
+    setConfirmingExit(false);
+    if (!res.ok) {
+      setExitConfirmError(res.message);
+      return;
+    }
+    showToast("success", `Exit logged for ${visitorName}`);
+    resetToKeypad();
+  }
+
+  // Bumped on every selectHouse call so a contacts response for a house
+  // the guard has already moved away from (changed or cleared the
+  // selection before it returned) can't land on top of the newer one.
+  const houseRequestRef = useRef(0);
+
   async function selectHouse(houseId: string) {
+    const requestId = ++houseRequestRef.current;
     setSelectedHouseId(houseId);
     setContacts(null);
     setApprovingContact(null);
     clearCallTimer();
     if (houseId) {
       const houseContacts = await getHouseContacts(houseId);
+      if (houseRequestRef.current !== requestId) return;
       setContacts(houseContacts);
       if (houseContacts.length > 0) {
         startCallTimer();
@@ -185,6 +356,20 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     }
   }
 
+  // Bumps houseRequestRef without starting a new house lookup - used
+  // anywhere contacts/selectedHouseId are cleared outside selectHouse()
+  // itself, so a getHouseContacts() response still in flight for the house
+  // just left can't land afterward and repopulate stale contacts for a
+  // house that's no longer selected.
+  function clearHouseSelection() {
+    houseRequestRef.current++;
+    setSelectedHouseId("");
+    setHouseQuery("");
+    setContacts(null);
+    setApprovingContact(null);
+    clearCallTimer();
+  }
+
   async function submitManualEntry(decision: "allow" | "deny") {
     if (!approvingContact) return;
     const name = manualVisitorName.trim();
@@ -202,14 +387,21 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     }
     setManualSubmitting(true);
     setManualError(null);
-    const res = await logManualEntry({
-      houseId: selectedHouseId,
-      approvedByProfileId: approvingContact.id,
-      visitorName: name,
-      visitorPhone: manualVisitorPhone,
-      vehiclePlate: manualVehiclePlate,
-      decision,
-    });
+    let res;
+    try {
+      res = await logManualEntry({
+        houseId: selectedHouseId,
+        approvedByProfileId: approvingContact.id,
+        visitorName: name,
+        visitorPhone: manualVisitorPhone,
+        vehiclePlate: manualVehiclePlate,
+        decision,
+      });
+    } catch {
+      setManualSubmitting(false);
+      setManualError("Something went wrong logging that entry. Please try again.");
+      return;
+    }
     setManualSubmitting(false);
     if (!res.ok) {
       setManualError(res.message);
@@ -219,11 +411,8 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       decision === "allow" ? "success" : "error",
       decision === "allow" ? `Entry logged for ${name}` : `Entry denied for ${name}`,
     );
-    setSelectedHouseId("");
-    setContacts(null);
-    setApprovingContact(null);
+    clearHouseSelection();
     setManualDecisionIntent(null);
-    clearCallTimer();
     setMode("keypad");
   }
 
@@ -238,7 +427,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   if (mode === "no_code") {
     if (approvingContact) {
       return (
-        <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4">
+        <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-48">
           <h2 className="text-lg font-bold text-navy">Log entry for {approvingContact.full_name}</h2>
           <p className="text-sm text-navy/60">
             Only log this after {approvingContact.full_name} has confirmed by phone that the visitor should be let
@@ -279,38 +468,40 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             <p className="animate-[banner-in_0.2s_ease-out] text-sm font-medium text-danger">{manualError}</p>
           ) : null}
 
-          {manualDecisionIntent === "deny" ? (
-            <Button
-              variant="danger"
-              size="lg"
-              icon={<X className="h-4 w-4" aria-hidden="true" />}
-              loading={manualSubmitting}
-              loadingText="Logging entry..."
-              onClick={() => submitManualEntry("deny")}
-            >
-              Deny entry
+          <StickyActionBar>
+            {manualDecisionIntent === "deny" ? (
+              <Button
+                variant="danger"
+                size="lg"
+                icon={<X className="h-4 w-4" aria-hidden="true" />}
+                loading={manualSubmitting}
+                loadingText="Logging entry..."
+                onClick={() => submitManualEntry("deny")}
+              >
+                Deny entry
+              </Button>
+            ) : (
+              <Button
+                variant="success"
+                size="lg"
+                icon={<Check className="h-4 w-4" aria-hidden="true" />}
+                loading={manualSubmitting}
+                loadingText="Logging entry..."
+                onClick={() => submitManualEntry("allow")}
+              >
+                Let in and log entry
+              </Button>
+            )}
+            <Button variant="ghost" size="md" onClick={() => setApprovingContact(null)}>
+              Back
             </Button>
-          ) : (
-            <Button
-              variant="success"
-              size="lg"
-              icon={<Check className="h-4 w-4" aria-hidden="true" />}
-              loading={manualSubmitting}
-              loadingText="Logging entry..."
-              onClick={() => submitManualEntry("allow")}
-            >
-              Let in and log entry
-            </Button>
-          )}
-          <Button variant="ghost" size="md" onClick={() => setApprovingContact(null)}>
-            Back
-          </Button>
+          </StickyActionBar>
         </div>
       );
     }
 
     return (
-      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-96">
         <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
         <p className="text-sm text-navy/60">
           Call them below and ask for the visitor&apos;s 6-digit code. Then come back here and type it in. If they
@@ -389,11 +580,11 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         ) : null}
 
         {choosingApprover && contacts && contacts.length > 1 ? (
-          <div className="mt-auto flex flex-col gap-2 rounded-[20px] bg-white p-4 shadow-sm">
+          <StickyActionBar>
             <p className="text-sm font-semibold text-navy">
               Who {manualDecisionIntent === "deny" ? "should this be logged against" : "approved by phone"}?
             </p>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
               {contacts.map((c) => (
                 <li key={c.id}>
                   <button
@@ -409,9 +600,9 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             <Button variant="ghost" size="md" onClick={() => setChoosingApprover(false)}>
               Cancel
             </Button>
-          </div>
+          </StickyActionBar>
         ) : (
-          <div className="mt-auto flex flex-col gap-3">
+          <StickyActionBar>
             {contacts && contacts.length > 0 ? (
               canLogDecision ? (
                 <Button
@@ -432,10 +623,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
               variant="primary"
               size="lg"
               onClick={() => {
-                setSelectedHouseId("");
-                setHouseQuery("");
-                setContacts(null);
-                clearCallTimer();
+                clearHouseSelection();
                 setMode("keypad");
               }}
             >
@@ -451,7 +639,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                 Deny entry
               </Button>
             ) : null}
-          </div>
+          </StickyActionBar>
         )}
       </div>
     );
@@ -542,59 +730,114 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     );
   }
 
-  return (
-    <div className="flex flex-1 flex-col items-center gap-6">
-      <div className="flex gap-2">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex h-16 w-11 items-center justify-center rounded-[20px] border-2 border-navy/20 bg-white font-mono text-3xl font-bold text-navy"
-          >
-            {code[i] ?? ""}
+  if (mode === "exit_result" && exitResult) {
+    if (exitResult.status === "valid") {
+      const visit = exitResult.visit;
+      return (
+        <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-5">
+          <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-success p-6 text-white">
+            <p className="flex items-center gap-2 text-2xl font-bold">
+              <LogOut className="h-7 w-7" aria-hidden="true" />
+              Confirm exit
+            </p>
+            <div className="mt-4 flex flex-col gap-1 text-base">
+              <p>
+                <span className="font-semibold">Visitor:</span> {visit.visitorName}
+              </p>
+              <p>
+                <span className="font-semibold">House:</span> {visit.houseLabel}
+              </p>
+              {visit.vehiclePlate ? (
+                <p>
+                  <span className="font-semibold">Plate:</span> {visit.vehiclePlate}
+                </p>
+              ) : null}
+              {visit.kind === "arrival" ? (
+                <p>
+                  <span className="font-semibold">Arrived:</span> {formatHarareDateTime(visit.arrivedAt)}
+                </p>
+              ) : (
+                <p className="text-white/90">Standing exit pass - no specific arrival to show.</p>
+              )}
+            </div>
           </div>
-        ))}
+
+          {exitConfirmError ? (
+            <p className="animate-[banner-in_0.2s_ease-out] rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+              {exitConfirmError}
+            </p>
+          ) : null}
+
+          <Button
+            variant="success"
+            size="lg"
+            className="h-16 text-xl"
+            loading={confirmingExit}
+            loadingText="Logging exit..."
+            onClick={handleConfirmExit}
+          >
+            Confirm exit
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            loading={confirmingExit}
+            loadingText="Logging exit..."
+            onClick={resetToExitKeypad}
+          >
+            Cancel
+          </Button>
+        </div>
+      );
+    }
+
+    const exitReasonText =
+      exitResult.status === "rate_limited"
+        ? "Too many wrong tries. Please wait a minute before trying again."
+        : REASON_LABELS[exitResult.reason];
+
+    return (
+      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-5">
+        <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-danger p-6 text-center text-white">
+          <p className="flex items-center justify-center gap-2 text-2xl font-bold">
+            <XCircle className="h-7 w-7" aria-hidden="true" />
+            Code not recognized
+          </p>
+          <p className="mt-2 text-lg">{exitReasonText}</p>
+        </div>
+        <Button size="lg" onClick={resetToExitKeypad}>
+          Try again
+        </Button>
       </div>
+    );
+  }
 
-      {confirmError ? (
-        <p className="animate-[banner-in_0.2s_ease-out] text-center text-sm font-medium text-danger">
-          {confirmError}
-        </p>
-      ) : null}
-      {mode === "checking" ? (
-        <p className="flex items-center gap-1.5 text-sm font-medium text-navy/60">
-          <ThreeDotLoader size="sm" />
-          Checking...
-        </p>
-      ) : null}
-
-      <div className="grid w-full max-w-xs grid-cols-3 gap-3">
-        {KEYS.map((key, i) =>
-          key === "" ? (
-            <div key={i} />
-          ) : key === "back" ? (
-            <button
-              key={i}
-              type="button"
-              onClick={backspace}
-              aria-label="Backspace"
-              className="flex h-16 items-center justify-center rounded-[20px] bg-white text-navy shadow-sm active:bg-navy/5"
-            >
-              <Delete className="h-6 w-6" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              key={i}
-              type="button"
-              onClick={() => pressDigit(key)}
-              className="h-16 rounded-[20px] bg-white text-2xl font-bold text-navy shadow-sm active:bg-navy/5"
-            >
-              {key}
-            </button>
-          ),
-        )}
+  if (mode === "exit_keypad" || mode === "exit_checking") {
+    return (
+      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col items-center gap-6">
+        <div className="flex flex-col items-center gap-1 text-center">
+          <h2 className="text-lg font-bold text-navy">Visitor exit</h2>
+          <p className="text-sm text-navy/60">Enter the visitor&apos;s 6-digit exit code to confirm they&apos;re leaving.</p>
+        </div>
+        <CodeKeypad
+          code={exitCode}
+          error={exitConfirmError}
+          checking={mode === "exit_checking"}
+          onPressDigit={pressExitDigit}
+          onBackspace={backspaceExit}
+        />
+        <Button variant="ghost" size="md" onClick={resetToKeypad}>
+          Cancel
+        </Button>
       </div>
+    );
+  }
 
-      <div className="flex w-full max-w-xs flex-col gap-3">
+  return (
+    <div className="flex flex-1 flex-col items-center gap-6 pb-80">
+      <CodeKeypad code={code} error={confirmError} checking={mode === "checking"} onPressDigit={pressDigit} onBackspace={backspace} />
+
+      <StickyActionBar>
         <Button
           variant="secondary"
           size="lg"
@@ -606,20 +849,40 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         <Button
           variant="outline"
           size="lg"
+          icon={<LogOut className="h-5 w-5" aria-hidden="true" />}
+          onClick={resetToExitKeypad}
+        >
+          Visitor exit
+        </Button>
+        <Button
+          variant="outline"
+          size="lg"
           icon={<Phone className="h-5 w-5" aria-hidden="true" />}
           onClick={() => setMode("no_code")}
         >
           No code? Call resident
         </Button>
-        <LinkButton
-          href="/guard/shift-log"
-          variant="ghost"
-          size="md"
-          icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
-        >
-          My shift log
-        </LinkButton>
-      </div>
+        <div className="flex gap-3">
+          <LinkButton
+            href="/guard/shift-log"
+            variant="ghost"
+            size="md"
+            className="min-w-0 flex-1 truncate"
+            icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
+          >
+            Shift logs
+          </LinkButton>
+          <LinkButton
+            href="/guard/schedule"
+            variant="ghost"
+            size="md"
+            className="min-w-0 flex-1 truncate"
+            icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
+          >
+            Schedule
+          </LinkButton>
+        </div>
+      </StickyActionBar>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { addResident } from "./actions";
 import { Button } from "@/components/button";
 import { useToast } from "@/components/toast-provider";
@@ -14,6 +15,7 @@ export function AddResidentForm({ houses }: { houses: House[] }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState("");
   const [houseId, setHouseId] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -70,14 +72,24 @@ export function AddResidentForm({ houses }: { houses: House[] }) {
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-navy">Initial password</span>
-        <input
-          type="text"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          minLength={8}
-          required
-          className={inputClass}
-        />
+        <div className="relative">
+          <input
+            type={showPassword ? "text" : "password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
+            required
+            className={`${inputClass} w-full pr-11`}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/40"
+          >
+            {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+          </button>
+        </div>
         {fieldErrors.password ? <span className="text-xs text-danger">{fieldErrors.password}</span> : null}
       </label>
       <label className="flex flex-col gap-1">
@@ -94,21 +106,27 @@ export function AddResidentForm({ houses }: { houses: House[] }) {
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-navy">House</span>
-        <select
-          value={houseId}
-          onChange={(e) => setHouseId(e.target.value)}
-          required
-          className={inputClass}
-        >
-          <option value="" disabled>
-            Choose a house
-          </option>
-          {houses.map((house) => (
-            <option key={house.id} value={house.id}>
-              {house.label}
+        <div className="relative">
+          <select
+            value={houseId}
+            onChange={(e) => setHouseId(e.target.value)}
+            required
+            className={`${inputClass} w-full appearance-none pr-11`}
+          >
+            <option value="" disabled>
+              Choose a house
             </option>
-          ))}
-        </select>
+            {houses.map((house) => (
+              <option key={house.id} value={house.id}>
+                {house.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
+            aria-hidden="true"
+          />
+        </div>
         {fieldErrors.houseId ? <span className="text-xs text-danger">{fieldErrors.houseId}</span> : null}
       </label>
       <Button type="submit" loading={pending} loadingText="Adding resident...">

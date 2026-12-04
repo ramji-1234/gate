@@ -2,12 +2,13 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Ban, LayoutDashboard, ScrollText, Shield, Users, type LucideIcon } from "lucide-react";
+import { Ban, CalendarDays, LayoutDashboard, ScrollText, Shield, Users, type LucideIcon } from "lucide-react";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 
 const LINKS = [
   { href: "/manager", label: "Dashboard", icon: LayoutDashboard },
   { href: "/manager/log", label: "Log", icon: ScrollText },
+  { href: "/manager/schedule", label: "Schedule", icon: CalendarDays },
   { href: "/manager/residents", label: "Residents", icon: Users },
   { href: "/manager/guards", label: "Guards", icon: Shield },
   { href: "/manager/blocked", label: "Blocked", icon: Ban },
