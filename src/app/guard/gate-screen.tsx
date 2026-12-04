@@ -327,6 +327,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     setSelectedHouseId(houseId);
     setContacts(null);
     setApprovingContact(null);
+    setChoosingApprover(false);
     clearCallTimer();
     if (houseId) {
       const houseContacts = await getHouseContacts(houseId);
