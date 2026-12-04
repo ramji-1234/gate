@@ -254,16 +254,26 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   // Fenced by lockToken (see above): if this request stalled long enough
   // for another one to reclaim the lock, this becomes a no-op instead of
   // clearing a lock and flag that now belong to that other request.
-  const releaseLock = async () => {
+  // Returns whether this request's own token was still the current lock at
+  // the moment of release - the one success-path caller below uses this to
+  // tell "released cleanly" apart from "already lost to someone else by the
+  // time we got here" (CodeRabbit finding on PR #13). Every other caller
+  // only needs the clearing itself and ignores the return value. Defaults
+  // to true if every attempt errors out (a run of transient network
+  // blips talking to our own database, not evidence of losing the lock),
+  // matching this function's pre-existing behavior for that case.
+  const releaseLock = async (): Promise<boolean> => {
     for (let attempt = 0; attempt < 3; attempt++) {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .update({ email_change_locked_at: null, email_sync_broken: false })
         .eq("id", profileId)
-        .eq("email_change_locked_at", lockToken);
-      if (!error) return;
+        .eq("email_change_locked_at", lockToken)
+        .select("id");
+      if (!error) return !!data && data.length > 0;
       if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 150));
     }
+    return true;
   };
 
   // email_sync_broken is set true here, atomically with the email write
@@ -454,7 +464,31 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     return { ok: false, fieldErrors: { email: message } };
   }
 
-  await releaseLock();
+  const releasedCleanly = await releaseLock();
+  if (!releasedCleanly) {
+    // The Auth call above just succeeded, but our own lock was already
+    // gone by the time we went to release it, even though the check right
+    // before that call had just confirmed we still held it - meaning a
+    // newer edit may have fully completed in the brief gap between that
+    // check and the call itself, and the update that just landed could be
+    // this request's stale value overwriting that edit's (CodeRabbit
+    // finding on PR #13). An Auth call that already committed can't be
+    // undone, and this request no longer safely owns the row to revert
+    // anything on it either - so flag it instead of reporting success, so
+    // the mismatch gets caught on the next edit rather than sitting
+    // undetected under a newer edit that otherwise looks completely clean.
+    await supabase
+      .from("profiles")
+      .update({ email_sync_broken: true })
+      .eq("id", profileId)
+      .eq("estate_id", manager.estate_id)
+      .eq("role", "guard");
+    return {
+      ok: false,
+      message:
+        "This guard was edited elsewhere while the update was in progress, and the login email may now be out of sync. Please check its current details and contact support if anything looks wrong.",
+    };
+  }
   revalidatePath("/manager/guards");
   return { ok: true };
 }
