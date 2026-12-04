@@ -79,15 +79,24 @@ const EMAIL_LOCK_STALE_MS = 30_000;
 // the stale request's eventual Auth write surviving past a reconciliation
 // that only matched by coincidence, then overwriting a later edit's Auth
 // update after the fact). Deliberately far longer than EMAIL_LOCK_STALE_MS
-// above - that one only has to outlast a normal save, this one has to
-// outlast a single request's entire execution, platform-level freeze and
-// resume included. That has a real ceiling (every serverless platform kills
-// a stalled invocation eventually) even though this file can't read that
-// ceiling directly, so picking a value well past any realistic one still
-// means a genuinely crashed guard only waits a few extra minutes to
-// self-heal, in exchange for the stale request provably no longer existing
-// to make its delayed call by the time this allows reconciliation to trust
-// the match.
+// above - that one only has to outlast a normal save, this one is reaching
+// for "long enough that the stale request's Auth call can no longer land
+// late."
+//
+// That reach is only partial, and worth being honest about: a value well
+// past any realistic function-execution ceiling rules out the request never
+// having issued its Auth call at all (every serverless platform kills a
+// stalled invocation eventually, and a call that was never sent can never
+// still arrive). It does NOT bound a call that WAS already sent before that
+// - once Supabase has received it, how long Supabase itself takes to apply
+// it is no longer something this process's lifetime has any say over, and
+// this integration has no way to ask "did that submitted request actually
+// land yet" (CodeRabbit finding on PR #13). In practice that gap means an
+// unusually slow single-row admin update on Supabase's own side, well past
+// this threshold - which, if it's ever really happening, is a Supabase-side
+// problem a lot bigger than this one guard's email flag. This threshold is
+// chosen to make the always-reachable "never even sent" case fully safe,
+// not to claim the rarer "sent but Supabase is slow" case is closed too.
 const EMAIL_SYNC_SELF_HEAL_STALE_MS = 3 * 60_000;
 
 export type UpdateGuardInput = { fullName: string; email: string; phone: string };
