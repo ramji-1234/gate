@@ -111,10 +111,26 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   // with its own token. Fencing on the observed state turns that case into a
   // no-op instead of clearing a different, newer edit's lock and flag out
   // from under it (CodeRabbit finding on PR #13).
+  // A lock younger than the stale threshold may still belong to a request
+  // that's genuinely still running, not one that crashed - it can be slow
+  // rather than dead, and will eventually still make its own Auth call.
+  // Nothing server-side can tell those two apart before the threshold
+  // passes (CodeRabbit finding on PR #13).
+  const isLockFresh = (lockIso: string | null): boolean =>
+    lockIso !== null && new Date(lockIso).getTime() >= Date.now() - EMAIL_LOCK_STALE_MS;
+
   const tryReconcileBrokenGuard = async (
     profileEmail: string,
     observedLockToken: string | null,
   ): Promise<boolean> => {
+    if (isLockFresh(observedLockToken)) {
+      // Auth and the profile matching right now doesn't prove the request
+      // holding this lock is done - it may still be about to make its own
+      // Auth call with a since-stale intent. Only treat a lock old enough
+      // to already be reclaimable below as abandoned (CodeRabbit finding
+      // on PR #13).
+      return false;
+    }
     let reconcileAdmin: ReturnType<typeof createAdminClient>;
     try {
       reconcileAdmin = createAdminClient();
@@ -194,6 +210,17 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
         return {
           ok: false,
           message: "That guard's account had a brief sync issue, but it's cleared up now. Please try your change again.",
+        };
+      }
+      // A fresh lock here just means someone else's edit is still
+      // genuinely in progress (possibly one still waiting out an ambiguous
+      // Auth result above) - the same ordinary case as the plain
+      // lock-contention message below, not a stuck guard that needs
+      // support (CodeRabbit finding on PR #13).
+      if (isLockFresh(existing.email_change_locked_at)) {
+        return {
+          ok: false,
+          message: "Another change to this guard is already being saved. Please wait a moment and try again.",
         };
       }
       return {
@@ -335,6 +362,31 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     }
     await releaseLock();
     return { ok: false, message: friendlyAdminError(err) };
+  }
+
+  // Re-verify this request still owns the lock immediately before the one
+  // call in this function that isn't fenced at the database layer: Auth
+  // has no concept of lockToken, so nothing stops a request that's been
+  // sitting here long enough for its lock to be reclaimed (by the stale
+  // timeout above, or by reconciliation) from still pushing its own
+  // stale newEmail into Auth once it resumes, clobbering whatever a
+  // newer request has since written there (CodeRabbit finding on PR
+  // #13). This narrows but can't fully close that window - a reclaim
+  // landing in the instant between this check and the call below is
+  // still possible, just far less likely than across this entire
+  // function's runtime.
+  const { data: stillOwnedRows } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", profileId)
+    .eq("email_change_locked_at", lockToken)
+    .limit(1);
+
+  if (!stillOwnedRows || stillOwnedRows.length === 0) {
+    return {
+      ok: false,
+      message: "Could not save changes - this guard's record changed while the update was in progress. Please check its current details and try again.",
+    };
   }
 
   const { error: emailError } = await admin.auth.admin.updateUserById(profileId, {
