@@ -101,17 +101,18 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   // until the first one (profile write + Auth call + any compensation) is
   // completely done (CodeRabbit finding on PR #13).
   //
-  // This same write also sets email_sync_broken=true, before any of the
-  // writes below that could actually desync Auth and profiles. A later
-  // failure never needs its own "mark broken" write that could itself fail
-  // silently (CodeRabbit finding on PR #13) - the row is already marked
-  // broken the moment it becomes possible to break it, and releaseLock
-  // below is the only thing that ever clears it, only once this guard's
-  // email is confirmed to be back in a consistent state.
+  // This does NOT set email_sync_broken - only the write further down that
+  // actually changes the email does that, atomically with the email write
+  // itself (see below). Setting it here too would mark every single edit,
+  // including a plain phone-only one, as broken from the moment the lock is
+  // taken, so any crash before release - not just a real Auth/profiles
+  // desync - would permanently block the guard, since a broken row can
+  // never be reclaimed through the stale-lock timeout below (CodeRabbit
+  // finding on PR #13).
   const staleThresholdIso = new Date(Date.now() - EMAIL_LOCK_STALE_MS).toISOString();
   const { data: lockedRows, error: lockError } = await supabase
     .from("profiles")
-    .update({ email_change_locked_at: new Date().toISOString(), email_sync_broken: true })
+    .update({ email_change_locked_at: new Date().toISOString() })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
     .eq("role", "guard")
@@ -147,18 +148,56 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   const current = { email: lockedRows[0].email as string };
   const emailChanged = newEmail !== current.email.toLowerCase();
 
-  const releaseLock = () =>
-    supabase.from("profiles").update({ email_change_locked_at: null, email_sync_broken: false }).eq("id", profileId);
+  // Retries a few times before giving up - this is the only thing that ever
+  // clears email_sync_broken, so a transient blip on this one bookkeeping
+  // write shouldn't be able to leave an otherwise-healthy guard stuck
+  // needing support (CodeRabbit finding on PR #13). Every caller's
+  // user-facing result already depends only on whether the guard's actual
+  // data saved correctly, not on this write, so none of them need to branch
+  // on the outcome - but they do all await it, so each retry gets a chance
+  // before the request ends.
+  const releaseLock = async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ email_change_locked_at: null, email_sync_broken: false })
+        .eq("id", profileId);
+      if (!error) return;
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  };
 
+  // email_sync_broken is set true here, atomically with the email write
+  // itself, only when this write can actually desync Auth from profiles -
+  // never at lock acquisition (see above). That keeps the two in lockstep:
+  // either the new email and the broken marker land together, or neither
+  // does.
   const { data: updatedRows, error: profileError } = await supabase
     .from("profiles")
-    .update({ full_name: fullName, email: newEmail, phone })
+    .update({ full_name: fullName, email: newEmail, phone, email_sync_broken: emailChanged })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
     .eq("role", "guard")
     .select("id");
 
-  if (profileError || !updatedRows || updatedRows.length === 0) {
+  let profileWriteOk = !profileError && !!updatedRows && updatedRows.length > 0;
+
+  if (!profileWriteOk && profileError && emailChanged) {
+    // profileError alone doesn't prove the write never landed - the
+    // response can be lost after it already committed. Re-read directly
+    // rather than assume failure: assuming failure here would call
+    // releaseLock() and clear email_sync_broken back to false while the
+    // email (and that same flag) may have already changed underneath us
+    // (CodeRabbit finding on PR #13). If this read itself is also
+    // unavailable after a retry, fall back to the conservative assumption
+    // below rather than risk clearing a real desync.
+    for (let attempt = 0; attempt < 2 && !profileWriteOk; attempt++) {
+      const { data: recheck } = await supabase.from("profiles").select("email").eq("id", profileId).maybeSingle();
+      profileWriteOk = recheck?.email === newEmail;
+    }
+  }
+
+  if (!profileWriteOk) {
     await releaseLock();
     return { ok: false, message: "Could not save changes. Please try again." };
   }
@@ -179,7 +218,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       .eq("id", profileId)
       .select("id");
     if (revertError || !revertedRows || revertedRows.length === 0) {
-      // email_sync_broken is already true from the lock-acquire write above -
+      // email_sync_broken is already true from the profile write above -
       // nothing left to do but report it. Leaving the lock held too, rather
       // than releasing it, is what keeps blocking further edits.
       return {
@@ -209,7 +248,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       .select("id");
 
     if (revertError || !revertedRows || revertedRows.length === 0) {
-      // email_sync_broken is already true from the lock-acquire write above -
+      // email_sync_broken is already true from the profile write above -
       // nothing left to do but report it. Leaving the lock held too, rather
       // than releasing it, is what keeps blocking further edits.
       return {
