@@ -21,6 +21,7 @@ import { QrScanner } from "./qr-scanner";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
 import { StickyActionBar } from "@/components/sticky-action-bar";
+import { ScrollHint } from "@/components/scroll-hint";
 import { useToast } from "@/components/toast-provider";
 
 type Mode =
@@ -846,10 +847,12 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-6 pb-80">
+    <div className="flex flex-1 flex-col items-center gap-6">
       <CodeKeypad code={code} error={confirmError} checking={mode === "checking"} onPressDigit={pressDigit} onBackspace={backspace} />
 
-      <StickyActionBar>
+      <ScrollHint />
+
+      <div className="flex w-full max-w-xs flex-col gap-3">
         <Button
           variant="secondary"
           size="lg"
@@ -874,27 +877,23 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         >
           No code? Call resident
         </Button>
-        <div className="flex gap-3">
-          <LinkButton
-            href="/guard/shift-log"
-            variant="ghost"
-            size="md"
-            className="min-w-0 flex-1 truncate"
-            icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
-          >
-            Shift logs
-          </LinkButton>
-          <LinkButton
-            href="/guard/schedule"
-            variant="ghost"
-            size="md"
-            className="min-w-0 flex-1 truncate"
-            icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
-          >
-            Schedule
-          </LinkButton>
-        </div>
-      </StickyActionBar>
+        <LinkButton
+          href="/guard/shift-log"
+          variant="ghost"
+          size="md"
+          icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
+        >
+          My shift log
+        </LinkButton>
+        <LinkButton
+          href="/guard/schedule"
+          variant="ghost"
+          size="md"
+          icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
+        >
+          My schedule
+        </LinkButton>
+      </div>
     </div>
   );
 }
