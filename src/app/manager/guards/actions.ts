@@ -101,7 +101,19 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   // prior revert already fixed it) - it just never got marked clean. Self-heal
   // in that case instead of sending every future edit to "contact support"
   // forever.
-  const tryReconcileBrokenGuard = async (profileEmail: string): Promise<boolean> => {
+  //
+  // observedLockToken is whatever email_change_locked_at held at the exact
+  // read this is validating against Auth. The clear-write below is fenced by
+  // that value (and by email), not just "id + broken=true": between that
+  // read and this write actually running, a brand new request can
+  // legitimately acquire the now-free-looking lock and set broken=true again
+  // with its own token. Fencing on the observed state turns that case into a
+  // no-op instead of clearing a different, newer edit's lock and flag out
+  // from under it (CodeRabbit finding on PR #13).
+  const tryReconcileBrokenGuard = async (
+    profileEmail: string,
+    observedLockToken: string | null,
+  ): Promise<boolean> => {
     let reconcileAdmin: ReturnType<typeof createAdminClient>;
     try {
       reconcileAdmin = createAdminClient();
@@ -112,12 +124,18 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     if (error || !data?.user?.email || data.user.email.toLowerCase() !== profileEmail.toLowerCase()) {
       return false;
     }
-    const { error: clearError } = await supabase
+    let clearQuery = supabase
       .from("profiles")
       .update({ email_change_locked_at: null, email_sync_broken: false })
       .eq("id", profileId)
+      .eq("email", profileEmail)
       .eq("email_sync_broken", true);
-    return !clearError;
+    clearQuery =
+      observedLockToken === null
+        ? clearQuery.is("email_change_locked_at", null)
+        : clearQuery.eq("email_change_locked_at", observedLockToken);
+    const { data: clearedRows, error: clearError } = await clearQuery.select("id");
+    return !clearError && !!clearedRows && clearedRows.length > 0;
   };
 
   // Acquire a short-lived per-guard lock and read its current email in the
@@ -156,12 +174,12 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     .eq("role", "guard")
     .eq("email_sync_broken", false)
     .or(`email_change_locked_at.is.null,email_change_locked_at.lt.${staleThresholdIso}`)
-    .select("email");
+    .select("email, full_name, phone");
 
   if (lockError || !lockedRows || lockedRows.length === 0) {
     const { data: existing } = await supabase
       .from("profiles")
-      .select("email_sync_broken, email")
+      .select("email_sync_broken, email, email_change_locked_at")
       .eq("id", profileId)
       .eq("estate_id", manager.estate_id)
       .eq("role", "guard")
@@ -171,7 +189,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       return { ok: false, message: "That guard could not be found." };
     }
     if (existing.email_sync_broken) {
-      if (await tryReconcileBrokenGuard(existing.email)) {
+      if (await tryReconcileBrokenGuard(existing.email, existing.email_change_locked_at)) {
         return {
           ok: false,
           message: "That guard's account had a brief sync issue, but it's cleared up now. Please try your change again.",
@@ -189,7 +207,11 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     };
   }
 
-  const current = { email: lockedRows[0].email as string };
+  const current = {
+    email: lockedRows[0].email as string,
+    fullName: lockedRows[0].full_name as string,
+    phone: lockedRows[0].phone as string | null,
+  };
   const emailChanged = newEmail !== current.email.toLowerCase();
 
   // Retries a few times before giving up - this is the only thing that ever
@@ -296,7 +318,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   } catch (err) {
     const { data: revertedRows, error: revertError } = await supabase
       .from("profiles")
-      .update({ email: current.email })
+      .update({ full_name: current.fullName, email: current.email, phone: current.phone })
       .eq("id", profileId)
       .eq("email_change_locked_at", lockToken)
       .select("id");
@@ -320,16 +342,18 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   });
 
   if (emailError) {
-    // profiles.email already landed on newEmail above - Auth just rejected
-    // it, so put profiles back to what Auth still actually requires for
-    // login. Nothing else can have touched this guard's email meanwhile -
-    // email_sync_broken=true (set atomically with that write) blocks any
-    // other request from acquiring the lock until this one releases it -
-    // fenced by lockToken anyway, for the same reason as every other write
-    // in this function.
+    // The profile write above landed fullName/newEmail/phone together -
+    // Auth only rejected the email, but the save is still all-or-nothing, so
+    // put profiles back to its pre-save state entirely rather than leaving
+    // the new name/phone silently committed under a reported failure
+    // (CodeRabbit finding on PR #13). Nothing else can have touched this
+    // guard's row meanwhile - email_sync_broken=true (set atomically with
+    // that write) blocks any other request from acquiring the lock until
+    // this one releases it - fenced by lockToken anyway, for the same reason
+    // as every other write in this function.
     const { data: revertedRows, error: revertError } = await supabase
       .from("profiles")
-      .update({ email: current.email })
+      .update({ full_name: current.fullName, email: current.email, phone: current.phone })
       .eq("id", profileId)
       .eq("email_change_locked_at", lockToken)
       .select("id");
