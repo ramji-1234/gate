@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, Check, CheckCircle2, Delete, LogOut, Phone, ScrollText, X, XCircle } from "lucide-react";
+import { CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, Delete, LogOut, Phone, ScrollText, X, XCircle } from "lucide-react";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import {
   checkCode,
@@ -21,6 +21,7 @@ import { QrScanner } from "./qr-scanner";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
 import { StickyActionBar } from "@/components/sticky-action-bar";
+import { ScrollHint } from "@/components/scroll-hint";
 import { useToast } from "@/components/toast-provider";
 
 type Mode =
@@ -200,6 +201,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   function resetToKeypad() {
+    codeRequestRef.current++;
     exitRequestRef.current++;
     setCode("");
     setResult(null);
@@ -325,6 +327,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     setSelectedHouseId(houseId);
     setContacts(null);
     setApprovingContact(null);
+    setChoosingApprover(false);
     clearCallTimer();
     if (houseId) {
       const houseContacts = await getHouseContacts(houseId);
@@ -367,6 +370,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     setHouseQuery("");
     setContacts(null);
     setApprovingContact(null);
+    setChoosingApprover(false);
     clearCallTimer();
   }
 
@@ -502,6 +506,18 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
     return (
       <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-96">
+        <Button
+          variant="ghost"
+          size="sm"
+          fullWidth={false}
+          icon={<ChevronLeft className="h-4 w-4" aria-hidden="true" />}
+          onClick={() => {
+            clearHouseSelection();
+            resetToKeypad();
+          }}
+        >
+          Back
+        </Button>
         <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
         <p className="text-sm text-navy/60">
           Call them below and ask for the visitor&apos;s 6-digit code. Then come back here and type it in. If they
@@ -834,10 +850,12 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-6 pb-80">
+    <div className="flex flex-1 flex-col items-center gap-6">
       <CodeKeypad code={code} error={confirmError} checking={mode === "checking"} onPressDigit={pressDigit} onBackspace={backspace} />
 
-      <StickyActionBar>
+      <ScrollHint />
+
+      <div className="flex w-full max-w-xs flex-col gap-3">
         <Button
           variant="secondary"
           size="lg"
@@ -862,27 +880,23 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         >
           No code? Call resident
         </Button>
-        <div className="flex gap-3">
-          <LinkButton
-            href="/guard/shift-log"
-            variant="ghost"
-            size="md"
-            className="min-w-0 flex-1 truncate"
-            icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
-          >
-            Shift logs
-          </LinkButton>
-          <LinkButton
-            href="/guard/schedule"
-            variant="ghost"
-            size="md"
-            className="min-w-0 flex-1 truncate"
-            icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
-          >
-            Schedule
-          </LinkButton>
-        </div>
-      </StickyActionBar>
+        <LinkButton
+          href="/guard/shift-log"
+          variant="ghost"
+          size="md"
+          icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
+        >
+          My shift log
+        </LinkButton>
+        <LinkButton
+          href="/guard/schedule"
+          variant="ghost"
+          size="md"
+          icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
+        >
+          My schedule
+        </LinkButton>
+      </div>
     </div>
   );
 }
