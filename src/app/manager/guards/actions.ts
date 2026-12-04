@@ -402,11 +402,28 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
         .select("email, email_change_locked_at")
         .eq("id", profileId)
         .maybeSingle();
-      if (!recheckError && recheck) {
-        resolved = true;
-        const stillOwnLock = new Date(recheck.email_change_locked_at ?? 0).getTime() === new Date(lockToken).getTime();
-        profileWriteOk = stillOwnLock && recheck.email === newEmail;
+      if (recheckError || !recheck) continue;
+      const stillOwnLock = new Date(recheck.email_change_locked_at ?? 0).getTime() === new Date(lockToken).getTime();
+      if (stillOwnLock && recheck.email !== newEmail) {
+        // Same gap as the one above, from the other side: still holding
+        // our own lock with the old email showing doesn't prove this
+        // write failed either - it's exactly what a write still in
+        // flight looks like a moment before it lands. Resolving that as
+        // failure here would release the lock and clear
+        // email_sync_broken the instant it does land moments later, the
+        // same silent desync this recheck exists to prevent, just
+        // reached by giving up on one read too early instead of not
+        // re-reading at all (CodeRabbit finding on PR #13). Keep
+        // resolved=false and fall through to the same writeOutcomeUnknown
+        // handling below as an outright failed re-read - leaving the lock
+        // untouched either lets the original write still land cleanly
+        // (with its own email_sync_broken alongside it), or, if it never
+        // does, lets the ordinary stale-lock timeout reclaim the row
+        // exactly as it would for any other crashed request.
+        continue;
       }
+      resolved = true;
+      profileWriteOk = stillOwnLock && recheck.email === newEmail;
     }
     writeOutcomeUnknown = !resolved;
   }
