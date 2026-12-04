@@ -501,7 +501,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     }
 
     return (
-      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-48">
+      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-96">
         <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
         <p className="text-sm text-navy/60">
           Call them below and ask for the visitor&apos;s 6-digit code. Then come back here and type it in. If they
@@ -584,7 +584,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             <p className="text-sm font-semibold text-navy">
               Who {manualDecisionIntent === "deny" ? "should this be logged against" : "approved by phone"}?
             </p>
-            <ul className="flex max-h-[45vh] flex-col gap-2 overflow-y-auto">
+            <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
               {contacts.map((c) => (
                 <li key={c.id}>
                   <button
@@ -867,7 +867,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             href="/guard/shift-log"
             variant="ghost"
             size="md"
-            className="min-w-0 flex-1 whitespace-nowrap"
+            className="min-w-0 flex-1 truncate"
             icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
           >
             Shift logs
@@ -876,7 +876,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             href="/guard/schedule"
             variant="ghost"
             size="md"
-            className="min-w-0 flex-1 whitespace-nowrap"
+            className="min-w-0 flex-1 truncate"
             icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
           >
             Schedule
