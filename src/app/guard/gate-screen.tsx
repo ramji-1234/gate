@@ -867,7 +867,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             href="/guard/shift-log"
             variant="ghost"
             size="md"
-            className="flex-1"
+            className="min-w-0 flex-1 whitespace-nowrap"
             icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
           >
             Shift logs
@@ -876,7 +876,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             href="/guard/schedule"
             variant="ghost"
             size="md"
-            className="flex-1"
+            className="min-w-0 flex-1 whitespace-nowrap"
             icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
           >
             Schedule
