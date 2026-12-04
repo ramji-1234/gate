@@ -397,16 +397,23 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   if (emailError) {
     // Only a definitive rejection from Auth's own API - a real HTTP response
     // such as "already in use" - proves the update never landed, so it's
-    // safe to revert. Anything else (a timeout, a dropped connection, a 5xx)
-    // can follow an update that actually committed server-side; treating
-    // every error as a rejection here would revert profiles and release the
-    // lock while Auth silently keeps the new email, leaving the row looking
-    // healthy with no flag to catch the desync later (CodeRabbit finding on
-    // PR #13). Leave the profile write, the lock, and email_sync_broken
-    // exactly as they are instead, and let the next attempt's reconciliation
-    // check above resolve it against Auth's real state rather than this
-    // request guessing.
-    if (!isAuthApiError(emailError)) {
+    // safe to revert. Anything else can follow an update that actually
+    // committed server-side; treating every error as a rejection here would
+    // revert profiles and release the lock while Auth silently keeps the new
+    // email, leaving the row looking healthy with no flag to catch the
+    // desync later (CodeRabbit finding on PR #13). Leave the profile write,
+    // the lock, and email_sync_broken exactly as they are instead, and let
+    // the next attempt's reconciliation check above resolve it against
+    // Auth's real state rather than this request guessing.
+    //
+    // isAuthApiError alone isn't the right boundary: the SDK wraps ANY
+    // response it can parse as JSON into AuthApiError once the status isn't
+    // one of its specific retryable codes (500-504, 520-530) - a JSON 507,
+    // for instance, comes through as AuthApiError too, even though a 5xx is
+    // still just as ambiguous about server-side completion as a timeout
+    // (CodeRabbit finding on PR #13). Only a 4xx - the server looked at the
+    // request and rejected it outright - is a real "never landed" signal.
+    if (!isAuthApiError(emailError) || emailError.status >= 500) {
       return {
         ok: false,
         message: "Could not confirm whether that email change was saved. Please try again in a moment.",
