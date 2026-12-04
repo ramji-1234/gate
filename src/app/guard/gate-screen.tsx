@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, Check, CheckCircle2, Delete, LogOut, Phone, ScrollText, X, XCircle } from "lucide-react";
+import { CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, Delete, LogOut, Phone, ScrollText, X, XCircle } from "lucide-react";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import {
   checkCode,
@@ -502,6 +502,18 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
 
     return (
       <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-96">
+        <Button
+          variant="ghost"
+          size="sm"
+          fullWidth={false}
+          icon={<ChevronLeft className="h-4 w-4" aria-hidden="true" />}
+          onClick={() => {
+            clearHouseSelection();
+            setMode("keypad");
+          }}
+        >
+          Back
+        </Button>
         <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
         <p className="text-sm text-navy/60">
           Call them below and ask for the visitor&apos;s 6-digit code. Then come back here and type it in. If they
