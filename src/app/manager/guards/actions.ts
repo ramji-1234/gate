@@ -155,6 +155,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   const tryReconcileBrokenGuard = async (
     profileEmail: string,
     observedLockToken: string | null,
+    observedAuthToken: string | null,
   ): Promise<boolean> => {
     if (isLockFresh(observedLockToken)) {
       // Auth and the profile matching right now doesn't prove the request
@@ -171,12 +172,30 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       return false;
     }
     const { data, error } = await reconcileAdmin.auth.admin.getUserById(profileId);
-    if (error || !data?.user?.email || data.user.email.toLowerCase() !== profileEmail.toLowerCase()) {
+    if (
+      error ||
+      !data?.user?.email ||
+      data.user.email.toLowerCase() !== profileEmail.toLowerCase() ||
+      // The email matching alone isn't proof THIS row's own pending Auth
+      // call landed - Auth could already have been sitting on that exact
+      // value for an unrelated reason while the real call is still in
+      // flight (CodeRabbit finding on PR #13). Requiring Auth's own stamped
+      // email_sync_token to match the token this row was broken under (set
+      // alongside email_sync_broken, untouched by flagBroken's later
+      // relock) ties the match to this specific attempt instead of to
+      // whatever email Auth coincidentally happens to hold right now. A
+      // null token - this row was never actually marked broken with one,
+      // which the normal write path always sets when it sets the flag -
+      // never counts as a match either, rather than letting two absent
+      // values trivially agree with each other.
+      observedAuthToken === null ||
+      data.user.app_metadata?.email_sync_token !== observedAuthToken
+    ) {
       return false;
     }
     let clearQuery = supabase
       .from("profiles")
-      .update({ email_change_locked_at: null, email_sync_broken: false })
+      .update({ email_change_locked_at: null, email_sync_broken: false, email_sync_auth_token: null })
       .eq("id", profileId)
       .eq("email", profileEmail)
       .eq("email_sync_broken", true);
@@ -229,7 +248,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   if (lockError || !lockedRows || lockedRows.length === 0) {
     const { data: existing } = await supabase
       .from("profiles")
-      .select("email_sync_broken, email, email_change_locked_at")
+      .select("email_sync_broken, email, email_change_locked_at, email_sync_auth_token")
       .eq("id", profileId)
       .eq("estate_id", manager.estate_id)
       .eq("role", "guard")
@@ -239,7 +258,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       return { ok: false, message: "That guard could not be found." };
     }
     if (existing.email_sync_broken) {
-      if (await tryReconcileBrokenGuard(existing.email, existing.email_change_locked_at)) {
+      if (await tryReconcileBrokenGuard(existing.email, existing.email_change_locked_at, existing.email_sync_auth_token)) {
         return {
           ok: false,
           message: "That guard's account had a brief sync issue, but it's cleared up now. Please try your change again.",
@@ -304,7 +323,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     for (let attempt = 0; attempt < 3; attempt++) {
       const { data, error } = await supabase
         .from("profiles")
-        .update({ email_change_locked_at: null, email_sync_broken: false })
+        .update({ email_change_locked_at: null, email_sync_broken: false, email_sync_auth_token: null })
         .eq("id", profileId)
         .eq("email_change_locked_at", lockToken)
         .select("id");
@@ -365,9 +384,23 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   // either the new email and the broken marker land together, or neither
   // does. Fenced by lockToken too, for the same reason as releaseLock
   // above.
+  //
+  // email_sync_auth_token records lockToken itself, alongside the flag -
+  // the Auth call below (if this request gets that far) stamps the exact
+  // same value into Auth's own app_metadata, so reconciliation can later
+  // tell a genuine completion of THIS attempt apart from Auth coincidentally
+  // already matching for an unrelated reason (CodeRabbit finding on PR
+  // #13). flagBroken() never touches this column, so it keeps pointing at
+  // this attempt's token even once flagBroken has claimed a fresh lock.
   const { data: updatedRows, error: profileError } = await supabase
     .from("profiles")
-    .update({ full_name: fullName, email: newEmail, phone, email_sync_broken: emailChanged })
+    .update({
+      full_name: fullName,
+      email: newEmail,
+      phone,
+      email_sync_broken: emailChanged,
+      email_sync_auth_token: emailChanged ? lockToken : null,
+    })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
     .eq("role", "guard")
@@ -529,9 +562,21 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     };
   }
 
+  // Stamping email_sync_token into app_metadata is what lets reconciliation
+  // later tell this exact attempt apart from a coincidental match (see the
+  // profile write above and tryReconcileBrokenGuard below). Reading the
+  // current app_metadata first and spreading it back in avoids relying on
+  // whatever Auth's own merge-vs-replace behavior for this field actually
+  // is - supplying the full object ourselves is correct either way. A
+  // failed read here still sets our own field; it only risks this one
+  // call dropping unrelated app_metadata (e.g. Auth's provider tracking)
+  // that nothing in this app reads, which is a far smaller cost than
+  // failing the email update itself over a metadata nicety.
+  const { data: currentAuthUser } = await admin.auth.admin.getUserById(profileId);
   const { error: emailError } = await admin.auth.admin.updateUserById(profileId, {
     email: newEmail,
     email_confirm: true,
+    app_metadata: { ...currentAuthUser?.user?.app_metadata, email_sync_token: lockToken },
   });
 
   if (emailError) {
