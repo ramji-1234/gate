@@ -66,8 +66,29 @@ export async function addGuard(input: AddGuardInput): Promise<AddGuardResult> {
 // How long updateGuard's per-guard lock (below) is honored before a second
 // request is allowed to reclaim it - long enough for a normal save (one or
 // two network round trips) to finish, short enough that a crashed request
-// can't lock a guard out for good.
+// can't lock a guard out for good. Only ever gates a row that ISN'T already
+// flagged broken (see the lock-acquisition query below, which excludes
+// those) - a broken row can only be freed by tryReconcileBrokenGuard
+// clearing it, which uses its own, longer threshold just below.
 const EMAIL_LOCK_STALE_MS = 30_000;
+
+// How stale a broken row's lock must be before reconciliation trusts an
+// Auth/profile match as proof the lock-holder's own Auth call is done,
+// rather than a coincidence that call could still land after, clobbering
+// whatever a newer edit writes in between (CodeRabbit finding on PR #13:
+// the stale request's eventual Auth write surviving past a reconciliation
+// that only matched by coincidence, then overwriting a later edit's Auth
+// update after the fact). Deliberately far longer than EMAIL_LOCK_STALE_MS
+// above - that one only has to outlast a normal save, this one has to
+// outlast a single request's entire execution, platform-level freeze and
+// resume included. That has a real ceiling (every serverless platform kills
+// a stalled invocation eventually) even though this file can't read that
+// ceiling directly, so picking a value well past any realistic one still
+// means a genuinely crashed guard only waits a few extra minutes to
+// self-heal, in exchange for the stale request provably no longer existing
+// to make its delayed call by the time this allows reconciliation to trust
+// the match.
+const EMAIL_SYNC_SELF_HEAL_STALE_MS = 3 * 60_000;
 
 export type UpdateGuardInput = { fullName: string; email: string; phone: string };
 type UpdateGuardFieldErrors = Partial<Record<"fullName" | "email" | "phone", string>>;
@@ -115,9 +136,12 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   // that's genuinely still running, not one that crashed - it can be slow
   // rather than dead, and will eventually still make its own Auth call.
   // Nothing server-side can tell those two apart before the threshold
-  // passes (CodeRabbit finding on PR #13).
+  // passes (CodeRabbit finding on PR #13). Uses the longer,
+  // self-heal-specific threshold above, not EMAIL_LOCK_STALE_MS - both of
+  // this function's call sites are about trusting a broken row's
+  // reconciliation, not about freeing an ordinary lock for reuse.
   const isLockFresh = (lockIso: string | null): boolean =>
-    lockIso !== null && new Date(lockIso).getTime() >= Date.now() - EMAIL_LOCK_STALE_MS;
+    lockIso !== null && new Date(lockIso).getTime() >= Date.now() - EMAIL_SYNC_SELF_HEAL_STALE_MS;
 
   const tryReconcileBrokenGuard = async (
     profileEmail: string,
@@ -218,9 +242,14 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       // lock-contention message below, not a stuck guard that needs
       // support (CodeRabbit finding on PR #13).
       if (isLockFresh(existing.email_change_locked_at)) {
+        // Backed by the longer self-heal threshold above, not the ordinary
+        // lock-contention one below - genuinely can take a few minutes to
+        // resolve itself, not just a moment, so says so rather than
+        // undersell the wait.
         return {
           ok: false,
-          message: "Another change to this guard is already being saved. Please wait a moment and try again.",
+          message:
+            "This guard's login email is still being confirmed after an earlier problem. Please wait a few minutes and try again.",
         };
       }
       return {
