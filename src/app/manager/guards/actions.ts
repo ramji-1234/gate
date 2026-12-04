@@ -100,10 +100,18 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   // this lock is what actually stops a second edit from starting at all
   // until the first one (profile write + Auth call + any compensation) is
   // completely done (CodeRabbit finding on PR #13).
+  //
+  // This same write also sets email_sync_broken=true, before any of the
+  // writes below that could actually desync Auth and profiles. A later
+  // failure never needs its own "mark broken" write that could itself fail
+  // silently (CodeRabbit finding on PR #13) - the row is already marked
+  // broken the moment it becomes possible to break it, and releaseLock
+  // below is the only thing that ever clears it, only once this guard's
+  // email is confirmed to be back in a consistent state.
   const staleThresholdIso = new Date(Date.now() - EMAIL_LOCK_STALE_MS).toISOString();
   const { data: lockedRows, error: lockError } = await supabase
     .from("profiles")
-    .update({ email_change_locked_at: new Date().toISOString() })
+    .update({ email_change_locked_at: new Date().toISOString(), email_sync_broken: true })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
     .eq("role", "guard")
@@ -139,8 +147,8 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   const current = { email: lockedRows[0].email as string };
   const emailChanged = newEmail !== current.email.toLowerCase();
 
-  const releaseLock = () => supabase.from("profiles").update({ email_change_locked_at: null }).eq("id", profileId);
-  const markBroken = () => supabase.from("profiles").update({ email_sync_broken: true }).eq("id", profileId);
+  const releaseLock = () =>
+    supabase.from("profiles").update({ email_change_locked_at: null, email_sync_broken: false }).eq("id", profileId);
 
   const { data: updatedRows, error: profileError } = await supabase
     .from("profiles")
@@ -171,7 +179,9 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       .eq("id", profileId)
       .select("id");
     if (revertError || !revertedRows || revertedRows.length === 0) {
-      await markBroken();
+      // email_sync_broken is already true from the lock-acquire write above -
+      // nothing left to do but report it. Leaving the lock held too, rather
+      // than releasing it, is what keeps blocking further edits.
       return {
         ok: false,
         message:
@@ -199,7 +209,9 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       .select("id");
 
     if (revertError || !revertedRows || revertedRows.length === 0) {
-      await markBroken();
+      // email_sync_broken is already true from the lock-acquire write above -
+      // nothing left to do but report it. Leaving the lock held too, rather
+      // than releasing it, is what keeps blocking further edits.
       return {
         ok: false,
         message:

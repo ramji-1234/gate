@@ -201,6 +201,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   function resetToKeypad() {
+    codeRequestRef.current++;
     exitRequestRef.current++;
     setCode("");
     setResult(null);
@@ -368,6 +369,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
     setHouseQuery("");
     setContacts(null);
     setApprovingContact(null);
+    setChoosingApprover(false);
     clearCallTimer();
   }
 
@@ -510,7 +512,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           icon={<ChevronLeft className="h-4 w-4" aria-hidden="true" />}
           onClick={() => {
             clearHouseSelection();
-            setMode("keypad");
+            resetToKeypad();
           }}
         >
           Back
