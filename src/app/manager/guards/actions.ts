@@ -301,6 +301,13 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   // too. Given how many independent low-probability events already have to
   // line up to reach this function at all, this is where it's proportionate
   // to stop rather than add another layer to guard a narrower-still window.
+  // And if every attempt below errors out, this claims nothing at all -
+  // the original race this exists to close reopens exactly as before. That
+  // takes 3 consecutive failures of the simplest possible write (by primary
+  // key, no fencing), the same bar releaseLock()'s own retry loop above
+  // already accepts without trying to tell "lost the lock" apart from "our
+  // database is having a bad moment" - treating this one differently would
+  // harden one retry loop while leaving its mirror image next to it alone.
   const flagBroken = async (): Promise<void> => {
     for (let attempt = 0; attempt < 3; attempt++) {
       const { error } = await supabase
