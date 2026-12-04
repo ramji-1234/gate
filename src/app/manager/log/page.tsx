@@ -16,6 +16,7 @@ import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
 import { DateField } from "@/components/date-field";
 import { Avatar } from "@/components/avatar";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { fetchLogRows } from "./query";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
 import { formatHarareDateTime, harareDaysAgo, harareToday } from "@/lib/time";
@@ -49,6 +50,8 @@ export default async function LogPage({
 
   return (
     <>
+      <RealtimeRefresh table="entry_log" filter={`estate_id=eq.${profile.estate_id}`} />
+
       <form className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap">
           <label className="flex flex-col gap-1 lg:w-44 lg:shrink-0">
