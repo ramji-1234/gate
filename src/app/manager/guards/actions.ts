@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { isAuthApiError } from "@supabase/supabase-js";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -342,15 +343,33 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   });
 
   if (emailError) {
+    // Only a definitive rejection from Auth's own API - a real HTTP response
+    // such as "already in use" - proves the update never landed, so it's
+    // safe to revert. Anything else (a timeout, a dropped connection, a 5xx)
+    // can follow an update that actually committed server-side; treating
+    // every error as a rejection here would revert profiles and release the
+    // lock while Auth silently keeps the new email, leaving the row looking
+    // healthy with no flag to catch the desync later (CodeRabbit finding on
+    // PR #13). Leave the profile write, the lock, and email_sync_broken
+    // exactly as they are instead, and let the next attempt's reconciliation
+    // check above resolve it against Auth's real state rather than this
+    // request guessing.
+    if (!isAuthApiError(emailError)) {
+      return {
+        ok: false,
+        message: "Could not confirm whether that email change was saved. Please try again in a moment.",
+      };
+    }
+
     // The profile write above landed fullName/newEmail/phone together -
-    // Auth only rejected the email, but the save is still all-or-nothing, so
-    // put profiles back to its pre-save state entirely rather than leaving
-    // the new name/phone silently committed under a reported failure
-    // (CodeRabbit finding on PR #13). Nothing else can have touched this
-    // guard's row meanwhile - email_sync_broken=true (set atomically with
-    // that write) blocks any other request from acquiring the lock until
-    // this one releases it - fenced by lockToken anyway, for the same reason
-    // as every other write in this function.
+    // Auth definitively rejected the email, but the save is still
+    // all-or-nothing, so put profiles back to its pre-save state entirely
+    // rather than leaving the new name/phone silently committed under a
+    // reported failure (CodeRabbit finding on PR #13). Nothing else can
+    // have touched this guard's row meanwhile - email_sync_broken=true (set
+    // atomically with that write) blocks any other request from acquiring
+    // the lock until this one releases it - fenced by lockToken anyway, for
+    // the same reason as every other write in this function.
     const { data: revertedRows, error: revertError } = await supabase
       .from("profiles")
       .update({ full_name: current.fullName, email: current.email, phone: current.phone })
