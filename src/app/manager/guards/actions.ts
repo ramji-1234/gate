@@ -385,12 +385,42 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   // landing in the instant between this check and the call below is
   // still possible, just far less likely than across this entire
   // function's runtime.
-  const { data: stillOwnedRows } = await supabase
+  const { data: stillOwnedRows, error: ownershipCheckError } = await supabase
     .from("profiles")
     .select("id")
     .eq("id", profileId)
     .eq("email_change_locked_at", lockToken)
     .limit(1);
+
+  if (ownershipCheckError) {
+    // A failed read here isn't evidence the lock was lost - it's our own
+    // connection that's unreliable right now, and Auth hasn't been touched
+    // at all yet. Treating it the same as a confirmed loss below would leave
+    // newEmail and email_sync_broken=true committed with nothing to ever
+    // clear them: Auth still has the OLD email, so reconciliation's "does
+    // Auth already match?" self-heal can never fire, bricking this guard
+    // over a transient blip until support intervenes (CodeRabbit finding on
+    // PR #13). Use the same token-fenced rollback as the
+    // admin-client-creation-failure case above instead - if that UPDATE
+    // also matches zero rows, ownership really was lost at the same time,
+    // and this falls back to the same "contact support" case that path uses
+    // for that outcome.
+    const { data: revertedRows, error: revertError } = await supabase
+      .from("profiles")
+      .update({ full_name: current.fullName, email: current.email, phone: current.phone })
+      .eq("id", profileId)
+      .eq("email_change_locked_at", lockToken)
+      .select("id");
+    if (revertError || !revertedRows || revertedRows.length === 0) {
+      return {
+        ok: false,
+        message:
+          "Could not save changes, and could not undo the earlier change either - this guard's details may now be out of sync. Please contact support.",
+      };
+    }
+    await releaseLock();
+    return { ok: false, message: "Could not save changes. Please try again." };
+  }
 
   if (!stillOwnedRows || stillOwnedRows.length === 0) {
     return {
