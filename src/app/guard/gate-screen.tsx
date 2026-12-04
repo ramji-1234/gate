@@ -20,6 +20,7 @@ import { describeValidWindow, formatHarareDate, formatHarareDateTime, formatTime
 import { QrScanner } from "./qr-scanner";
 import { Button } from "@/components/button";
 import { LinkButton } from "@/components/link-button";
+import { StickyActionBar } from "@/components/sticky-action-bar";
 import { useToast } from "@/components/toast-provider";
 
 type Mode =
@@ -426,7 +427,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   if (mode === "no_code") {
     if (approvingContact) {
       return (
-        <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4">
+        <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-48">
           <h2 className="text-lg font-bold text-navy">Log entry for {approvingContact.full_name}</h2>
           <p className="text-sm text-navy/60">
             Only log this after {approvingContact.full_name} has confirmed by phone that the visitor should be let
@@ -467,38 +468,40 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             <p className="animate-[banner-in_0.2s_ease-out] text-sm font-medium text-danger">{manualError}</p>
           ) : null}
 
-          {manualDecisionIntent === "deny" ? (
-            <Button
-              variant="danger"
-              size="lg"
-              icon={<X className="h-4 w-4" aria-hidden="true" />}
-              loading={manualSubmitting}
-              loadingText="Logging entry..."
-              onClick={() => submitManualEntry("deny")}
-            >
-              Deny entry
+          <StickyActionBar>
+            {manualDecisionIntent === "deny" ? (
+              <Button
+                variant="danger"
+                size="lg"
+                icon={<X className="h-4 w-4" aria-hidden="true" />}
+                loading={manualSubmitting}
+                loadingText="Logging entry..."
+                onClick={() => submitManualEntry("deny")}
+              >
+                Deny entry
+              </Button>
+            ) : (
+              <Button
+                variant="success"
+                size="lg"
+                icon={<Check className="h-4 w-4" aria-hidden="true" />}
+                loading={manualSubmitting}
+                loadingText="Logging entry..."
+                onClick={() => submitManualEntry("allow")}
+              >
+                Let in and log entry
+              </Button>
+            )}
+            <Button variant="ghost" size="md" onClick={() => setApprovingContact(null)}>
+              Back
             </Button>
-          ) : (
-            <Button
-              variant="success"
-              size="lg"
-              icon={<Check className="h-4 w-4" aria-hidden="true" />}
-              loading={manualSubmitting}
-              loadingText="Logging entry..."
-              onClick={() => submitManualEntry("allow")}
-            >
-              Let in and log entry
-            </Button>
-          )}
-          <Button variant="ghost" size="md" onClick={() => setApprovingContact(null)}>
-            Back
-          </Button>
+          </StickyActionBar>
         </div>
       );
     }
 
     return (
-      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-4 pb-96">
         <h2 className="text-lg font-bold text-navy">No code? Call the resident</h2>
         <p className="text-sm text-navy/60">
           Call them below and ask for the visitor&apos;s 6-digit code. Then come back here and type it in. If they
@@ -577,11 +580,11 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         ) : null}
 
         {choosingApprover && contacts && contacts.length > 1 ? (
-          <div className="mt-auto flex flex-col gap-2 rounded-[20px] bg-white p-4 shadow-sm">
+          <StickyActionBar>
             <p className="text-sm font-semibold text-navy">
               Who {manualDecisionIntent === "deny" ? "should this be logged against" : "approved by phone"}?
             </p>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
               {contacts.map((c) => (
                 <li key={c.id}>
                   <button
@@ -597,9 +600,9 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             <Button variant="ghost" size="md" onClick={() => setChoosingApprover(false)}>
               Cancel
             </Button>
-          </div>
+          </StickyActionBar>
         ) : (
-          <div className="mt-auto flex flex-col gap-3">
+          <StickyActionBar>
             {contacts && contacts.length > 0 ? (
               canLogDecision ? (
                 <Button
@@ -636,7 +639,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                 Deny entry
               </Button>
             ) : null}
-          </div>
+          </StickyActionBar>
         )}
       </div>
     );
@@ -831,10 +834,10 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-6">
+    <div className="flex flex-1 flex-col items-center gap-6 pb-80">
       <CodeKeypad code={code} error={confirmError} checking={mode === "checking"} onPressDigit={pressDigit} onBackspace={backspace} />
 
-      <div className="flex w-full max-w-xs flex-col gap-3">
+      <StickyActionBar>
         <Button
           variant="secondary"
           size="lg"
@@ -859,23 +862,27 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
         >
           No code? Call resident
         </Button>
-        <LinkButton
-          href="/guard/shift-log"
-          variant="ghost"
-          size="md"
-          icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
-        >
-          My shift log
-        </LinkButton>
-        <LinkButton
-          href="/guard/schedule"
-          variant="ghost"
-          size="md"
-          icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
-        >
-          My schedule
-        </LinkButton>
-      </div>
+        <div className="flex gap-3">
+          <LinkButton
+            href="/guard/shift-log"
+            variant="ghost"
+            size="md"
+            className="min-w-0 flex-1 truncate"
+            icon={<ScrollText className="h-4 w-4" aria-hidden="true" />}
+          >
+            Shift logs
+          </LinkButton>
+          <LinkButton
+            href="/guard/schedule"
+            variant="ghost"
+            size="md"
+            className="min-w-0 flex-1 truncate"
+            icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
+          >
+            Schedule
+          </LinkButton>
+        </div>
+      </StickyActionBar>
     </div>
   );
 }

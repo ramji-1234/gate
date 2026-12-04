@@ -5,6 +5,7 @@ import { Car, ChevronDown, LogIn, LogOut, Phone, Star, User } from "lucide-react
 import { createPass, deleteSavedVisitor } from "./actions";
 import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
+import { StickyActionBar } from "@/components/sticky-action-bar";
 
 type SavedVisitor = {
   id: string;
@@ -70,7 +71,7 @@ export function NewPassForm({
   }
 
   return (
-    <form action={createPass} className="flex flex-col gap-5">
+    <form action={createPass} className="flex flex-col gap-5 pb-28">
       <div className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-navy">Code type</span>
         <div className="flex gap-2">
@@ -267,14 +268,15 @@ export function NewPassForm({
         </label>
       </div>
 
-      <Button
-        type="submit"
-        size="lg"
-        className="mt-2"
-        loadingText={passKind === "exit" ? "Creating exit code..." : "Creating pass..."}
-      >
-        {passKind === "exit" ? "Create exit code" : "Create pass"}
-      </Button>
+      <StickyActionBar className="max-w-sm">
+        <Button
+          type="submit"
+          size="lg"
+          loadingText={passKind === "exit" ? "Creating exit code..." : "Creating pass..."}
+        >
+          {passKind === "exit" ? "Create exit code" : "Create pass"}
+        </Button>
+      </StickyActionBar>
     </form>
   );
 }
