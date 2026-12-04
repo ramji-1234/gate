@@ -3,6 +3,7 @@ import { AlertCircle, Car, ChevronLeft, Home, Phone } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { RoleShell } from "@/components/role-shell";
 import { LinkButton } from "@/components/link-button";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { createClient } from "@/lib/supabase/server";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
 import { formatHarareClockTime, harareDayRangeUtc, harareToday } from "@/lib/time";
@@ -90,6 +91,8 @@ export default async function ShiftLogPage() {
       avatarUrl={profile.avatar_url}
       mustChangePassword={profile.must_change_password}
     >
+      <RealtimeRefresh table="entry_log" filter={`guard_id=eq.${profile.id}`} />
+
       <div className="flex flex-col gap-4">
         <h1 className="text-lg font-bold text-navy">My shift log</h1>
 
