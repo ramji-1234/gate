@@ -834,7 +834,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-6 pb-48">
+    <div className="flex flex-1 flex-col items-center gap-6 pb-80">
       <CodeKeypad code={code} error={confirmError} checking={mode === "checking"} onPressDigit={pressDigit} onBackspace={backspace} />
 
       <StickyActionBar>
