@@ -585,7 +585,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
               <p className="text-sm font-semibold text-navy">
                 Who {manualDecisionIntent === "deny" ? "should this be logged against" : "approved by phone"}?
               </p>
-              <ul className="flex flex-col gap-2">
+              <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
                 {contacts.map((c) => (
                   <li key={c.id}>
                     <button
