@@ -276,6 +276,44 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     return true;
   };
 
+  // Unconditionally marks this guard as needing attention, claiming the
+  // lock with a brand-new token in the same write. Used whenever this
+  // request reaches an outcome it can no longer safely resolve on its own
+  // - the Auth call has either committed or might have, and this request
+  // can no longer be sure it's the one that gets to decide what the row
+  // should look like.
+  //
+  // Claiming a fresh token here, not just setting the flag, is what makes
+  // this survive a second race CodeRabbit found on top of the first: if
+  // this only set email_sync_broken, a legitimate request that's already
+  // mid-flight and about to call its own (correctly token-fenced)
+  // releaseLock() would still find its own token intact and silently clear
+  // this flag right back to false as part of that same write - erasing the
+  // exact signal this was trying to leave behind, with its own fencing
+  // doing nothing to stop it, because releaseLock() was never told this
+  // flag might now mean something it didn't mean when that request last
+  // looked at it (CodeRabbit finding on PR #13). Overwriting the lock
+  // column too means that request's fenced release can no longer match.
+  //
+  // This still isn't airtight - a brand-new, unrelated request acquiring
+  // the lock in the narrow window between this request losing its own race
+  // and this write landing could have its own fresh token overwritten here
+  // too. Given how many independent low-probability events already have to
+  // line up to reach this function at all, this is where it's proportionate
+  // to stop rather than add another layer to guard a narrower-still window.
+  const flagBroken = async (): Promise<void> => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ email_sync_broken: true, email_change_locked_at: new Date().toISOString() })
+        .eq("id", profileId)
+        .eq("estate_id", manager.estate_id)
+        .eq("role", "guard");
+      if (!error) return;
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  };
+
   // email_sync_broken is set true here, atomically with the email write
   // itself, only when this write can actually desync Auth from profiles -
   // never at lock acquisition (see above). That keeps the two in lockstep:
@@ -454,6 +492,19 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     // (CodeRabbit finding on PR #13). Only a 4xx - the server looked at the
     // request and rejected it outright - is a real "never landed" signal.
     if (!isAuthApiError(emailError) || emailError.status >= 500) {
+      // Claim a fresh token alongside the flag here too, not just in the
+      // success path below: without it, this early return leaves the row
+      // exactly as the ownership check already found it - and if a newer
+      // request's reconciliation-then-full-cycle already happened while
+      // this ambiguous call was outstanding, "exactly as it was" means a
+      // clean-looking lock and flag with nothing to catch this request's
+      // own uncertain outcome against it (CodeRabbit finding on PR #13).
+      // Safe in the ordinary (non-racing) case too: the flag is already
+      // true from the profile write above, and refreshing the lock only
+      // extends how long reconciliation leaves this row alone before
+      // re-checking it against Auth's real state - it doesn't change what
+      // that check finds.
+      await flagBroken();
       return {
         ok: false,
         message: "Could not confirm whether that email change was saved. Please try again in a moment.",
@@ -507,12 +558,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
     // anything on it either - so flag it instead of reporting success, so
     // the mismatch gets caught on the next edit rather than sitting
     // undetected under a newer edit that otherwise looks completely clean.
-    await supabase
-      .from("profiles")
-      .update({ email_sync_broken: true })
-      .eq("id", profileId)
-      .eq("estate_id", manager.estate_id)
-      .eq("role", "guard");
+    await flagBroken();
     return {
       ok: false,
       message:
