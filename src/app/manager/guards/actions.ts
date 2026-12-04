@@ -92,6 +92,34 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
 
   const supabase = await createClient();
 
+  // The only way email_sync_broken can get stuck forever is releaseLock()
+  // itself failing on every retry right after a real email change -
+  // CodeRabbit flagged that residual case even with the retries below.
+  // Rather than retry releaseLock even more and still leave a gap, this
+  // checks Auth directly when a broken row is hit: if Auth's email already
+  // matches what profiles shows, the row was never actually desynced (or a
+  // prior revert already fixed it) - it just never got marked clean. Self-heal
+  // in that case instead of sending every future edit to "contact support"
+  // forever.
+  const tryReconcileBrokenGuard = async (profileEmail: string): Promise<boolean> => {
+    let reconcileAdmin: ReturnType<typeof createAdminClient>;
+    try {
+      reconcileAdmin = createAdminClient();
+    } catch {
+      return false;
+    }
+    const { data, error } = await reconcileAdmin.auth.admin.getUserById(profileId);
+    if (error || !data?.user?.email || data.user.email.toLowerCase() !== profileEmail.toLowerCase()) {
+      return false;
+    }
+    const { error: clearError } = await supabase
+      .from("profiles")
+      .update({ email_change_locked_at: null, email_sync_broken: false })
+      .eq("id", profileId)
+      .eq("email_sync_broken", true);
+    return !clearError;
+  };
+
   // Acquire a short-lived per-guard lock and read its current email in the
   // same atomic statement. A plain compare-and-swap on the
   // profiles write isn't enough on its own: two individually-valid edits can
@@ -123,7 +151,7 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   if (lockError || !lockedRows || lockedRows.length === 0) {
     const { data: existing } = await supabase
       .from("profiles")
-      .select("email_sync_broken")
+      .select("email_sync_broken, email")
       .eq("id", profileId)
       .eq("estate_id", manager.estate_id)
       .eq("role", "guard")
@@ -133,6 +161,12 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       return { ok: false, message: "That guard could not be found." };
     }
     if (existing.email_sync_broken) {
+      if (await tryReconcileBrokenGuard(existing.email)) {
+        return {
+          ok: false,
+          message: "That guard's account had a brief sync issue, but it's cleared up now. Please try your change again.",
+        };
+      }
       return {
         ok: false,
         message:
