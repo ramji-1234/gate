@@ -39,7 +39,14 @@ export function RealtimeRefresh({ table, filter }: { table: string; filter: stri
         .channel(`${table}-${filter}-changes`)
         .on("postgres_changes", { event: "INSERT", schema: "public", table, filter }, scheduleRefresh)
         .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter }, scheduleRefresh)
-        .subscribe();
+        .subscribe((status) => {
+          // A row changed between the server's query and this subscription
+          // reaching the server (or during a dropped connection) produces no
+          // row event to react to, so the page would otherwise stay stale
+          // until a manual reload. Catching up here on every (re)join, not
+          // just the first one, covers both that gap and a later reconnect.
+          if (status === "SUBSCRIBED") scheduleRefresh();
+        });
     });
 
     return () => {
