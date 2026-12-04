@@ -62,6 +62,12 @@ export async function addGuard(input: AddGuardInput): Promise<AddGuardResult> {
   return { ok: true };
 }
 
+// How long updateGuard's per-guard lock (below) is honored before a second
+// request is allowed to reclaim it - long enough for a normal save (one or
+// two network round trips) to finish, short enough that a crashed request
+// can't lock a guard out for good.
+const EMAIL_LOCK_STALE_MS = 30_000;
+
 export type UpdateGuardInput = { fullName: string; email: string; phone: string };
 type UpdateGuardFieldErrors = Partial<Record<"fullName" | "email" | "phone", string>>;
 export type UpdateGuardResult = { ok: true } | { ok: false; fieldErrors?: UpdateGuardFieldErrors; message?: string };
@@ -86,42 +92,71 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
 
   const supabase = await createClient();
 
-  const { data: current } = await supabase
+  // Acquire a short-lived per-guard lock and read its current email in the
+  // same atomic statement. A plain compare-and-swap on the
+  // profiles write isn't enough on its own: two individually-valid edits can
+  // each pass it in turn and then each call Auth, and those two Auth calls
+  // can still finish in a different order than the profile writes did -
+  // this lock is what actually stops a second edit from starting at all
+  // until the first one (profile write + Auth call + any compensation) is
+  // completely done (CodeRabbit finding on PR #13).
+  const staleThresholdIso = new Date(Date.now() - EMAIL_LOCK_STALE_MS).toISOString();
+  const { data: lockedRows, error: lockError } = await supabase
     .from("profiles")
-    .select("email")
+    .update({ email_change_locked_at: new Date().toISOString() })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
     .eq("role", "guard")
-    .maybeSingle();
+    .eq("email_sync_broken", false)
+    .or(`email_change_locked_at.is.null,email_change_locked_at.lt.${staleThresholdIso}`)
+    .select("email");
 
-  if (!current) {
-    return { ok: false, message: "That guard could not be found." };
+  if (lockError || !lockedRows || lockedRows.length === 0) {
+    const { data: existing } = await supabase
+      .from("profiles")
+      .select("email_sync_broken")
+      .eq("id", profileId)
+      .eq("estate_id", manager.estate_id)
+      .eq("role", "guard")
+      .maybeSingle();
+
+    if (!existing) {
+      return { ok: false, message: "That guard could not be found." };
+    }
+    if (existing.email_sync_broken) {
+      return {
+        ok: false,
+        message:
+          "This guard's login email couldn't be kept in sync after an earlier problem and needs fixing directly first. Please contact support.",
+      };
+    }
+    return {
+      ok: false,
+      message: "Another change to this guard is already being saved. Please wait a moment and try again.",
+    };
   }
 
+  const current = { email: lockedRows[0].email as string };
   const emailChanged = newEmail !== current.email.toLowerCase();
 
-  // Gated on the email just read above, so a second edit that started from
-  // the same stale page (another manager, or a retried submit) affects zero
-  // rows here instead of silently overwriting this one - and never reaches
-  // the Auth call below, which is what used to let the two end up out of sync.
+  const releaseLock = () => supabase.from("profiles").update({ email_change_locked_at: null }).eq("id", profileId);
+  const markBroken = () => supabase.from("profiles").update({ email_sync_broken: true }).eq("id", profileId);
+
   const { data: updatedRows, error: profileError } = await supabase
     .from("profiles")
     .update({ full_name: fullName, email: newEmail, phone })
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
     .eq("role", "guard")
-    .eq("email", current.email)
     .select("id");
 
   if (profileError || !updatedRows || updatedRows.length === 0) {
-    return {
-      ok: false,
-      message:
-        "Could not save changes - this guard's record may have changed since the page loaded. Please refresh and try again.",
-    };
+    await releaseLock();
+    return { ok: false, message: "Could not save changes. Please try again." };
   }
 
   if (!emailChanged) {
+    await releaseLock();
     revalidatePath("/manager/guards");
     return { ok: true };
   }
@@ -134,15 +169,16 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       .from("profiles")
       .update({ email: current.email })
       .eq("id", profileId)
-      .eq("email", newEmail)
       .select("id");
     if (revertError || !revertedRows || revertedRows.length === 0) {
+      await markBroken();
       return {
         ok: false,
         message:
           "Could not update that email, and could not undo the profile change either - this guard's details may now be out of sync. Please contact support.",
       };
     }
+    await releaseLock();
     return { ok: false, message: friendlyAdminError(err) };
   }
 
@@ -154,15 +190,16 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   if (emailError) {
     // profiles.email already landed on newEmail above - Auth just rejected
     // it, so put profiles back to what Auth still actually requires for
-    // login. Gated on newEmail so this can't clobber a later edit.
+    // login. Nothing else can have touched this guard's email meanwhile -
+    // the lock above is still held.
     const { data: revertedRows, error: revertError } = await supabase
       .from("profiles")
       .update({ email: current.email })
       .eq("id", profileId)
-      .eq("email", newEmail)
       .select("id");
 
     if (revertError || !revertedRows || revertedRows.length === 0) {
+      await markBroken();
       return {
         ok: false,
         message:
@@ -170,12 +207,14 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
       };
     }
 
+    await releaseLock();
     const message = emailError.message.toLowerCase().includes("already")
       ? "That email is already in use."
       : "Could not update that email. Please try again.";
     return { ok: false, fieldErrors: { email: message } };
   }
 
+  await releaseLock();
   revalidatePath("/manager/guards");
   return { ok: true };
 }
